@@ -68,6 +68,10 @@ public class EpubControllerTest {
                 .andExpect( content().contentType( MediaType.parseMediaType( "application/epub+zip" ) ) )
                 .andExpect(
                         header().string( "Content-Disposition", "attachment; filename=\"ancientgodlymonarch.epub\"" ) )
+                .andExpect( header().string( "X-EpubCheck-Valid", "true" ) )
+                .andExpect( header().string( "X-EpubCheck-Fatal", "0" ) )
+                .andExpect( header().string( "X-EpubCheck-Errors", "0" ) )
+                .andExpect( header().string( "X-EpubCheck-Warnings", "0" ) )
                 .andExpect( content().bytes( epub ) );
     }
 
@@ -154,12 +158,13 @@ public class EpubControllerTest {
         assertEquals( "Upload exceeds configured max size", response.getBody().get( "error" ) );
     }
 
-    @DisplayName("sanitizeFileName strips quotes and CRLF")
+    @DisplayName("sanitizeFileName strips quotes, path chars, and CRLF")
     @Test
     void sanitizeFileName() {
         assertEquals( "ok.epub", EpubController.sanitizeFileName( "ok\"\r\n.epub", "fallback" ) );
         assertEquals( "fallback.epub", EpubController.sanitizeFileName( "   ", "fallback" ) );
         assertEquals( "fallback.epub", EpubController.sanitizeFileName( ".epub", "fallback" ) );
+        assertEquals( "evil.epub", EpubController.sanitizeFileName( "../../../tmp/evil.epub", "fallback" ) );
     }
 
     @DisplayName("GET reports without bookId returns list")

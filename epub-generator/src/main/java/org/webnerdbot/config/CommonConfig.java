@@ -29,7 +29,7 @@ public class CommonConfig {
 
     @Bean
     public CustomReportStore customReportStore( ReportStoreProperties reportStoreProperties ) {
-        return new CustomReportStore( reportStoreProperties.getMaxEntries() );
+        return new CustomReportStore( reportStoreProperties.getMaxEntries(), reportStoreProperties.getTtl() );
     }
 
     @Bean

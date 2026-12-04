@@ -6,12 +6,12 @@
 - Update this file after your task completes (incremental updates only for relevant changes)
 
 ## Last Updated
-- **Date**: 2026-12-04T00:35:00Z
-- **Task**: Pre-commit mvn clean install + line-ending repair policy
+- **Date**: 2026-12-04T02:10:00Z
+- **Task**: Bugbot generator hardening (cover magic bytes, path sanitize, EpubCheck headers, report TTL)
 - **Developer**: AI Agent
 
 ## Description
-Long-lived Spring Boot service that accepts book JSON + cover image, builds and EpubCheck-validates a single EPUB in memory, and exposes the latest validation report per book id. Persistence and volume splitting belong to callers (orchestrator).
+Long-lived Spring Boot service that accepts book JSON + cover image, builds and EpubCheck-validates a single EPUB in memory, and exposes the latest validation report per book id (LRU + TTL). POST `/api/v1/epub` returns EPUB bytes with `X-EpubCheck-*` headers. Persistence and volume splitting belong to callers (orchestrator).
 
 ## Technology Stack
 - Java 25, Maven multi-module
@@ -40,7 +40,7 @@ epub-generator-build/          # root aggregator POM
 
 **Prerequisites:** JDK 25+, Maven 3.9+, Podman (or Docker) for image smoke
 
-**Environment Setup:** Defaults in `epub-generator/src/main/resources/application.yml` (`spring.servlet.multipart.max-file-size` / `max-request-size`, `epub.report-store.max-entries`). No `.env` required.
+**Environment Setup:** Defaults in `epub-generator/src/main/resources/application.yml` (`spring.servlet.multipart.max-file-size` / `max-request-size`, `epub.report-store.max-entries`, `epub.report-store.ttl` default `PT15M`). No `.env` required.
 
 **Setup Commands:**
 1. **Install / build:** `mvn --batch-mode --errors --fail-at-end --show-version clean install`

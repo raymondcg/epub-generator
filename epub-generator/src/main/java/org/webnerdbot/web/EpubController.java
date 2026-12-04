@@ -18,6 +18,7 @@ import org.webnerdbot.generator.CustomReportStore;
 import org.webnerdbot.generator.EpubCheckReportDto;
 import org.webnerdbot.generator.GenerationResult;
 import org.webnerdbot.generator.GeneratorService;
+import org.webnerdbot.generator.PathTokens;
 import org.webnerdbot.model.Book;
 import org.webnerdbot.model.BookMapper;
 
@@ -59,8 +60,13 @@ public class EpubController {
 
         GenerationResult result = generatorService.generateEpub( book, cover.getBytes(), cover.getContentType() );
         String safeFileName = sanitizeFileName( result.epubFileName(), book.getId() );
+        boolean valid = result.report().getFatalErrorCount() == 0 && result.report().getErrorCount() == 0;
         return ResponseEntity.ok().contentType( EPUB_MEDIA_TYPE )
                 .header( HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + safeFileName + "\"" )
+                .header( "X-EpubCheck-Valid", Boolean.toString( valid ) )
+                .header( "X-EpubCheck-Fatal", Integer.toString( result.report().getFatalErrorCount() ) )
+                .header( "X-EpubCheck-Errors", Integer.toString( result.report().getErrorCount() ) )
+                .header( "X-EpubCheck-Warnings", Integer.toString( result.report().getWarningCount() ) )
                 .body( result.epubBytes() );
     }
 
@@ -75,16 +81,6 @@ public class EpubController {
     }
 
     static String sanitizeFileName( String fileName, String fallbackBookId ) {
-        String sanitized = fileName == null ? ""
-                : fileName.replace( "\"", "" ).replace( "\r", "" ).replace( "\n", "" ).trim();
-        if ( sanitized.isBlank() || sanitized.equals( ".epub" ) ) {
-            String id = fallbackBookId == null ? "book"
-                    : fallbackBookId.replace( "\"", "" ).replace( "\r", "" ).replace( "\n", "" ).trim();
-            if ( id.isBlank() ) {
-                id = "book";
-            }
-            return id + ".epub";
-        }
-        return sanitized;
+        return PathTokens.safeEpubFileName( fileName, fallbackBookId );
     }
 }
