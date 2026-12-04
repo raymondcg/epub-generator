@@ -64,6 +64,7 @@
                <configuration>
                   <configFile>${basedir}/../etc/eclipse/JavaCodeStyle.xml</configFile>
                   <encoding>UTF-8</encoding>
+                  <lineEnding>LF</lineEnding>
                </configuration>
             </plugin>
 
