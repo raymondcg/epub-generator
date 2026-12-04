@@ -3,6 +3,7 @@ package org.webnerdbot.generator;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.time.Duration;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -55,6 +56,14 @@ public class CustomReportStoreTest {
         assertEquals( 2, store.getAll().size() );
         assertTrue( store.get( "a" ).isPresent() );
         assertTrue( store.get( "b" ).isPresent() );
+    }
+
+    @Test
+    void expiresEntriesByTtl() throws InterruptedException {
+        CustomReportStore store = new CustomReportStore( 10, Duration.ofMillis( 30 ) );
+        store.put( "a", dto( "a" ) );
+        Thread.sleep( 50 );
+        assertTrue( store.get( "a" ).isEmpty() );
     }
 
     private static EpubCheckReportDto dto( String bookId ) {

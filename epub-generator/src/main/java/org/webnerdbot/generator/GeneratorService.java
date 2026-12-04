@@ -52,10 +52,12 @@ public class GeneratorService {
         if ( book == null ) {
             throw new IllegalArgumentException( "Book is required" );
         }
-        String bookId = book.getBookIdString();
-        if ( bookId == null || bookId.isBlank() ) {
+        String rawBookId = book.getBookIdString();
+        if ( rawBookId == null || rawBookId.isBlank() ) {
             throw new IllegalArgumentException( "Book id is required" );
         }
+        String bookId = PathTokens.safeToken( rawBookId, "book" );
+        book.setId( bookId );
         if ( coverBytes == null || coverBytes.length == 0 ) {
             throw new IllegalArgumentException( "Cover image is required" );
         }
@@ -85,10 +87,8 @@ public class GeneratorService {
             String bookTitle, String author, String translator, String editor, String publisher, String subject,
             String description, byte[] coverBytes, CoverFormat coverFormat ) {
         Instant start = Instant.now();
-        String normalizedName = bookTitle.replace( " ", "" ).toLowerCase();
-        if ( normalizedName.isBlank() ) {
-            normalizedName = bookIdString;
-        }
+        String normalizedName = PathTokens.safeToken( bookTitle == null ? "" : bookTitle.replace( " ", "" ).toLowerCase(),
+                bookIdString );
         CustomReport customReport = new CustomReport( normalizedName );
         LOGGER.info( "{} ePub -- Started", bookTitle );
 

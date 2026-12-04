@@ -1,5 +1,6 @@
 package org.webnerdbot.web;
 
+import java.io.UncheckedIOException;
 import java.util.Map;
 
 import org.apache.logging.log4j.LogManager;
@@ -18,7 +19,8 @@ public class ApiExceptionHandler {
 
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<Map<String, String>> handleBadRequest( IllegalArgumentException ex ) {
-        return ResponseEntity.status( HttpStatus.BAD_REQUEST ).body( Map.of( "error", ex.getMessage() ) );
+        String message = ex.getMessage() == null ? "Bad request" : ex.getMessage();
+        return ResponseEntity.status( HttpStatus.BAD_REQUEST ).body( Map.of( "error", message ) );
     }
 
     @ExceptionHandler(MissingServletRequestPartException.class)
@@ -31,6 +33,13 @@ public class ApiExceptionHandler {
     public ResponseEntity<Map<String, String>> handleMaxUpload( MaxUploadSizeExceededException ex ) {
         return ResponseEntity.status( HttpStatus.PAYLOAD_TOO_LARGE )
                 .body( Map.of( "error", "Upload exceeds configured max size" ) );
+    }
+
+    @ExceptionHandler({ UncheckedIOException.class, IllegalStateException.class })
+    public ResponseEntity<Map<String, String>> handleGenerationFailure( Exception ex ) {
+        LOGGER.error( "Generation failed", ex );
+        return ResponseEntity.status( HttpStatus.INTERNAL_SERVER_ERROR )
+                .body( Map.of( "error", "Internal server error" ) );
     }
 
     @ExceptionHandler(Exception.class)

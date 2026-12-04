@@ -9,3 +9,4 @@ spring:
 epub:
   report-store:
     max-entries: 100
+    ttl: PT15M

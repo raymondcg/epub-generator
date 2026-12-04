@@ -24,18 +24,28 @@ public enum CoverFormat {
     }
 
     public String fileName( String bookId ) {
-        return bookId + "." + extension;
+        return PathTokens.safeToken( bookId, "book" ) + "." + extension;
     }
 
     /**
-     * Resolves format from multipart content type and/or magic bytes.
+     * Resolves format from magic bytes first, then exact Content-Type.
      */
     public static CoverFormat from( String contentType, byte[] bytes ) {
-        String type = contentType != null ? contentType.toLowerCase().trim() : "";
-        if ( type.contains( "png" ) || isPng( bytes ) ) {
+        if ( isPng( bytes ) ) {
             return PNG;
         }
-        if ( type.contains( "jpeg" ) || type.contains( "jpg" ) || isJpeg( bytes ) ) {
+        if ( isJpeg( bytes ) ) {
+            return JPEG;
+        }
+        String type = contentType == null ? "" : contentType.toLowerCase().trim();
+        int semi = type.indexOf( ';' );
+        if ( semi >= 0 ) {
+            type = type.substring( 0, semi ).trim();
+        }
+        if ( "image/png".equals( type ) ) {
+            return PNG;
+        }
+        if ( "image/jpeg".equals( type ) ) {
             return JPEG;
         }
         throw new IllegalArgumentException( "Unsupported cover image type; use JPEG or PNG" );
