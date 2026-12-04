@@ -6,8 +6,8 @@
 - Update this file after your task completes (incremental updates only for relevant changes)
 
 ## Last Updated
-- **Date**: 2026-11-25T00:35:00Z
-- **Task**: Bugbot fixes + application.yml config
+- **Date**: 2026-12-04T00:35:00Z
+- **Task**: Pre-commit mvn clean install + line-ending repair policy
 - **Developer**: AI Agent
 
 ## Description
@@ -63,3 +63,9 @@ epub-generator-build/          # root aggregator POM
 - Default branch: `main`
 - CI: `.github/workflows/docker-image.yml` — smoke build on PR/push, multi-arch push to Docker Hub on push to `main`
 - Prefer small PRs; keep `AGENTS.md` aligned with structural/command changes
+- **Pre-commit (required):** run `mvn --batch-mode --errors --fail-at-end --show-version clean install` from the repo root. `formatter-maven-plugin` is bound to the **`clean`** phase (`etc/eclipse/JavaCodeStyle.xml`); `install` alone does **not** format. Stage any intentional formatter diffs and include them in the commit so every commit shares the same formatting.
+- **Line endings:** `.gitattributes` sets `* text=auto eol=lf` (LF in index and working tree). Do **not** discard dirty files that are only EOL noise.
+- **EOL repair (when dirt comes from attributes/config drift):**
+  1. Diagnose: `git config --show-origin --get-regexp "core\.(autocrlf|eol|safecrlf)"` and confirm `.gitattributes` still has `eol=lf`.
+  2. Align the **local** repo (not system/global unless the user asks): `git config --local core.autocrlf false` so attributes win over Git-for-Windows defaults (`core.autocrlf=true` fights `eol=lf`). Unset a conflicting local `core.eol` if set.
+  3. Renormalize and keep the result: `git add --renormalize .` then review with `git status` / `git diff --cached`. Commit the normalization (or fold it into the feature commit) — never `checkout`/`restore`/`reset` away EOL-only dirt as a “fix”.
