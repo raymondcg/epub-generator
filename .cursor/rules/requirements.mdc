@@ -1,0 +1,23 @@
+---
+description: REQUIREMENTS.md is the system of record for implemented behavior — read before planning, update after changes
+alwaysApply: true
+---
+
+# Requirements governance
+
+**[REQUIREMENTS.md](../../REQUIREMENTS.md)** at the repository root is the authoritative description of what this project implements. Skill files are short invoke/workflow contracts only.
+
+## Before planning or implementing
+
+1. Read `REQUIREMENTS.md` (relevant sections) before planning or changing behavior, schemas, CLIs, outputs, privacy rules, or agent contracts.
+2. Prefer that document over skill `SPEC.md` / `references/*` when they disagree — those files must stay as thin pointers into `REQUIREMENTS.md`.
+
+## After changes
+
+1. In the **same change** that alters implemented behavior, update `REQUIREMENTS.md`: bump "**Version**", adjust the affected sections, and append a short note under Appendix B (Version History).
+2. Do **not** reintroduce a second full requirements copy under `.cursor/skills/**`.
+3. New recurring domain terms → `.cursor/rules/glossary.mdc` (`glossary.mdc`); not a glossary fork in `REQUIREMENTS.md` or `AGENTS.md`.
+
+## Scope of updates
+
+Update `REQUIREMENTS.md` when changing any of: dashboard tabs/panels, collect contracts, snapshot or tracker schemas, roster/audit rules, DQ checks, CLI flags/exits/outputs, privacy constraints, agent/skill routing, visual tokens, or recreate checklist.

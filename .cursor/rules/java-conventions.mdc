@@ -1,0 +1,218 @@
+---
+alwaysApply: true
+---
+
+# Java Coding Conventions Reference
+
+---
+
+## Documentation patterns
+- Write Javadoc on all public classes and methods. Focus on WHY and WHEN, not WHAT (the signature already tells you what).
+- Include @param, @return, and @throws tags. Document what exceptions mean for the caller.
+- For complex business logic, add inline comments explaining the business rule — not the code.
+- Never write comments that repeat the code: "// get user" above getUser() is noise.
+- Use @see to link related classes. Document thread-safety for shared state.
+
+---
+
+## Spring Boot layer separation
+
+- Controllers handle HTTP concerns only: request validation, response mapping, status codes. Controllers never contain business logic. Return DTOs, never entities.
+- Services contain all business logic. Accept and return domain objects or DTOs. Services are the transaction boundary (@Transactional).
+- Repositories are Spring Data interfaces. Custom queries use @Query with JPQL. Never put business logic in default repository methods.
+- Use record DTOs for request/response. Map between entities and DTOs in the service layer.
+
+---
+
+### Use `@Resource` or constructor injection (not `@Autowired`)
+- Use `@Resource` (JSR-250, `jakarta.annotation.Resource`) for field and setter injection, or constructor injection for required dependencies.
+- Constructor injection preferred for required dependencies; use `@RequiredArgsConstructor` with Lombok for `final` fields.
+- Do not use `@Autowired`; it is Spring-specific and less explicit.
+
+```java
+import jakarta.annotation.Resource;
+
+@Service
+public class OrderService (
+    @Resource
+    private InventoryClient inventoryClient;
+
+    @Resource
+    private OrderRepository orderRepository;
+)
+```
+
+### Follow naming conventions
+
+| Element | Convention | Example
+| --- | --- | --- |
+| Packages | `org.webnerdbot.service.<service-name>.*` | org.webnerdbot.service.order.controller` |
+| Test classes | `{ClassUnderTest}Test` or `{ClassUnderTest}Int` | `OrderServiceTest`, `OrderControllerInt` |
+
+### Package structure must follow domain conventions
+
+```
+org.webnerdbot.service.<service-name>/
+|-- Application.java
+|-- controller/         # REST controllers (thin, delegate to service)
+|-- service/            # Business logic
+|-- adapter/            # External system adapters (DB, HTTP clients)
+|-- model/              # DTOs, request/response objects
+|-- config/             # Spring @Configuration classes
+|-- exception/          # Custom Exception classes
+|-- external/           # External client integrations
+|-- transformer/        # Mappers (MapStruct or manual)
+|-- util/               # Stateless utility classes
+|-- metrics/            # Custom metrics
+|-- validations/        # Custom validation logic
+```
+
+---
+
+## Lombok Usage Policy
+
+### Approved Annotations
+
+| Annotation | Use Case| 
+| --- | --- |
+| `@Data` | DTOs and models (generates getters, setters, equals, hashCode, toString) |
+| `@Value` | Immutable DTOs (generates all-args constructors, getters, equals, hashCode, toString) |
+| `@Builder` | Complex object construction |
+| `@RequiredArgsConstructor` | Constructor injection for `final` fields |
+| `@Slf4j` | Logger field generation |
+| `@Getter` / `@Setter` | Individual field accessors |
+| `@ToString(exclude = {...})` | Safe toString excluding sensitive fields |
+| `@NoArgsConstructor` | Jackson deserialization support |
+| `@AllArgsConstructor` | Full constructor when needed |
+
+### Rules
+
+- Lombok must be declared as a Maven dependency in the project `pom.xml`; generated code compiles when the project is built.
+- Do not use `@Data` on JPA entities (use explicit `@Getter`, `@Setter`, custom `equals`/`hashcode`).
+- Prefer `@Value` for immutable response DTOs.
+- **Configure` `lombok.addLombokGeneratedAnnotation = true`** in the projects `lombok.config` file for JaCoCo code coverage compatibility.
+
+---
+
+## Error handling patterns
+- Define a base domain exception extending RuntimeException. All domain exceptions extend from it.
+- Each exception includes context: entity ID, operation, and a machine-readable error code.
+- Use @RestControllerAdvice for global exception mapping to RFC 7807 ProblemDetail.
+- Map domain exceptions to appropriate HTTP status codes. Never expose stack traces in responses.
+- Checked exceptions from libraries must be caught at the boundary and wrapped in a domain exception — never let them propagate up the stack.
+
+---
+
+## Null Safety & Optional
+
+- Use `Optional<T>` for method return values where absence is valid (e.g., find-by-id); never use `Optional` for parameters, fields, or collections.
+- Validate required parameters at entry points with `Objects.requiredNonNull` or `@NonNull` / `@Nullable`.
+- Never return `null` for collections; return `Collections.emptyList()` or equivalent.
+
+---
+
+## Immutability Patterns
+
+- Prefer immutable objects for DTOs and value objects: use `final` fields with constructor initialization, or Lombok `@Value` with `@Builder`.
+
+---
+
+## Code Style Rules
+
+- Maximum line length: 120 characters. Override via repo-specific formatter config when needed.
+- No wildcard imports (`import java.util.*`). Use explicit imports.
+- Order imports: `java.*`, `jakarta.*`, `org.*`, `com.*`, then static imports.
+- **Use `jakarta.*` namespace (not `javax.*`).** The enterprise baseline requires Jakarta EE. Do not use legacy `javax.*` packages for APIs that have migrated to Jakarta (e.g., `jakarta.servlet`, `jakarta.annotation`, `jakarta.validation`).
+- Methods must do one thing. Keep methods under 30 lines; extract complex logic into private methods. Avoid deep nesting (>3 levels); use early returns or guard clauses.
+- Use `static final` fields for constants. Group related constants in a dedicated class or enum, not scattered. Use `private` constructors on constants classes to prevent instantiation.
+- Use type-safe instances of Apache utility classes (org.apache.commons.lang3 not org.apache.commons.lang and org.apache.commons.collections4 not org.apache.commons.collections)
+
+---
+
+## Service Layer Patterns
+
+- No mutable instance fields (other than injected dependencies).
+- No `static` mutable state.
+- Annotate service methods with `@Transactional` only when needed.
+- Keep transactions as short as possible.
+- Do not call external HTTP services inside a transaction.
+- Use interfaces for services only when:
+    - Multiple implementations exist, or
+    - The contract needs to be shared across modules
+- Do not create interfaces just for the sake of having them.
+
+---
+
+## Enum Usage
+
+- Use enums for fixed sets of values (status codes, types, categories). Use UPPER_SNAKE_CASE for enum constants. For enums needing display names or codes, add private fields and a constructor.
+
+---
+
+## Async Processing
+
+- Configure a dedicated `ThreadPoolTaskExecutor` for `@Async`. Never use `SimpleAsyncTaskExecutor`. Always specify the executor name in `@Async("taskExecutor")`. Externalize pool settings via properties.
+- `@Async` methods must return `void` or `CompletableFuture<T>`.
+- `@Async` must be called from a different bean (not `this`) - Spring proxies do not intercept self-calls.
+- Propagate MDC context (correlation ID, trace ID) into async threads. See `logging.md`.
+- Configure an `AsyncUncaughtExceptionHandler` via `AsyncConfigurer` - unhandled exceptions in async methods are silently lost otherwise.
+- Use CompletableFuture for async operations that are naturally imperative.
+- Chain with thenApply/thenCompose — never call .get() or .join() in request threads.
+- Handle errors in async chains with exceptionally() or onErrorResume() — never let exceptions silently disappear.
+
+---
+
+## Scheduled Tasks
+
+- When using `@Scheduled`, configure a dedicated `TaskScheduler` with bounded pool size. Externalize cron expressions and fixed-rate values to properties (e.g. `@Scheduled(cron = "${app.cleanup.cron:0 0 2 * * ?}")`). Log start/completion of each scheduled execution. Ensure scheduled tasks are idempotent (safe to run if triggered multiple times).
+
+---
+
+## Refactoring patterns
+- Extract methods when a block has a distinct purpose — name the method after the purpose, not the implementation.
+- Use generics to eliminate duplicated logic across types. Prefer bounded wildcards (? extends T) in method parameters.
+- When renaming, update all references including test classes and documentation.
+- Replace type-switching (instanceof chains) with polymorphism.
+- Extract shared behavior into abstract base classes or interfaces with default methods only when 3+ classes share it — not for 2 classes.
+
+---
+
+## Performance patterns
+- Use @Cacheable for read-heavy, rarely-changing data. Define cache names and TTL explicitly. Always implement @CacheEvict on mutation methods.
+- Use @EntityGraph or JOIN FETCH for relationships needed in the query — prevent N+1. Default all @OneToMany and @ManyToMany to FetchType.LAZY.
+- Use Stream API for transformations but never for side effects. Prefer toList() over collect(Collectors.toList()). Use parallelStream() only for CPU-bound work with 10,000+ elements — never for I/O.
+- For pagination, always use Pageable with reasonable defaults. Never load unbounded collections.
+
+---
+
+[^general-guidance]: Follow all instructions in this file when generating code. Do not omit instructions to simplify answers or generate code.
+---
+1. **Enterprise standards over public convention.** Follow the conventions defined in these rule chunks, even when a simpler or more popular approach exists. The platform enforces consistency across many teams.
+2. **No version pinning for managed dependencies.** Do not hardcode `<version>` for dependencies or plugins managed by the parent POM or Spring Boot BOM. The parent POM and BOM manage those versions centrally. Specify versions only for the parent POM itself (e.g. `org.webnerdbot:webnerdbot-bom:1.0-SNAPSHOT`), the Java compiler target (e.g. Java 25), and dependencies that are not managed.
+3. ** No secrets in source control or logs.** Never generate code that commits passwords, tokens, API keys, or private keys. Never log full request/response bodies.
+4. **Fail fast on invalid configuration.** Applications must validate critical configuration at startup and fail with a clear error message if required values are missing or invalid. See `config-management.md`
+5. **Consistency across environments.** Generated code must work identically from local development through production. Environment-specific values must be injected via properties/environment variables, not conditional logic.
+
+---
+| Concern | Standard | Notes |
+|--- | ---| --- |
+| Language | Java | Java 25; set in project POM |
+| Framework | Spring Boot | Version managed by parent POM | 
+| Parent POM | `org.webnerdbot:webnerdbot-bom:1.0-SNAPSHOT` | All services must inherit from this |
+| Embedded Server | Tomcat | Exclude jetty starter, include tomcat starter |
+| Logging| Log4j2 via SLF4J | Exclude spring-boot-starter-logging, include log4j2 |
+| DI Style | `@Resource` or constructor | Do not use `@Autowired` |
+| Build Tool | Maven | Gradle is not supported |
+| Testing | JUnit 6 + Mockito + AssertJ + TestContainers | |
+| Deployment | Docker | |
+ 
+---
+
+When generating code:
+- **Include all imports.** Do not omit import statements.
+- **Use the full pattern.** Do not simplify patterns by removing error handling, logging, validation, or resilience wrappers to save space.
+- **Follow naming conventions.** See `java-conventions.md` for package, class, method, and variable naming rules.
+- **Do not add redundant logging.** Add manual log statements only for business-significant events, error context, or conditional logic that AOP cannot observe. See `logging.md`.
+- **Include validation.** Use `@Valid` on request bodies and `@ConfigurationProperties` validation on config. See `api-design.md` and `config-management.md`.
+- ** Include error handling.** Map exceptions to proper HTTP status codes via `@ControllerAdvice`. See `exception-handling.md`.
+- **Include tests.** When generating a service or controller, generate corresponding test classes. See `testing.md`.

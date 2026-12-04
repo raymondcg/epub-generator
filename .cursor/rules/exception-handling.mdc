@@ -1,0 +1,42 @@
+---
+alwaysApply: true
+---
+
+# Exception Handling Reference
+
+---
+<rules>
+
+---
+
+[^general-guidance]: Follow all instructions in this file when generating code. Do not omit instructions to simplify answers or generate code.
+---
+1. **Enterprise standards over public convention.** Follow the conventions defined in these rule chunks, even when a simpler or more popular approach exists. The platform enforces consistency across many teams.
+2. **No version pinning for managed dependencies.** Do not hardcode `<version>` for dependencies or plugins managed by the parent POM or Spring Boot BOM. The parent POM and BOM manage those versions centrally. Specify versions only for the parent POM itself (e.g. `org.webnerdbot:webnerdbot-bom:1.0-SNAPSHOT`), the Java compiler target (e.g. Java 25), and dependencies that are not managed.
+3. ** No secrets in source control or logs.** Never generate code that commits passwords, tokens, API keys, or private keys. Never log full request/response bodies.
+4. **Fail fast on invalid configuration.** Applications must validate critical configuration at startup and fail with a clear error message if required values are missing or invalid. See `config-management.md`
+5. **Consistency across environments.** Generated code must work identically from local development through production. Environment-specific values must be injected via properties/environment variables, not conditional logic.
+
+---
+| Concern | Standard | Notes |
+|--- | ---| --- |
+| Language | Java | Java 25; set in project POM |
+| Framework | Spring Boot | Version managed by parent POM | 
+| Parent POM | `org.webnerdbot:webnerdbot-bom:1.0-SNAPSHOT` | All services must inherit from this |
+| Embedded Server | Tomcat | Exclude jetty starter, include tomcat starter |
+| Logging| Log4j2 via SLF4J | Exclude spring-boot-starter-logging, include log4j2 |
+| DI Style | `@Resource` or constructor | Do not use `@Autowired` |
+| Build Tool | Maven | Gradle is not supported |
+| Testing | JUnit 6 + Mockito + AssertJ + TestContainers | |
+| Deployment | Docker | |
+ 
+---
+
+When generating code:
+- **Include all imports.** Do not omit import statements.
+- **Use the full pattern.** Do not simplify patterns by removing error handling, logging, validation, or resilience wrappers to save space.
+- **Follow naming conventions.** See `java-conventions.md` for package, class, method, and variable naming rules.
+- **Do not add redundant logging.** Add manual log statements only for business-significant events, error context, or conditional logic that AOP cannot observe. See `logging.md`.
+- **Include validation.** Use `@Valid` on request bodies and `@ConfigurationProperties` validation on config. See `api-design.md` and `config-management.md`.
+- ** Include error handling.** Map exceptions to proper HTTP status codes via `@ControllerAdvice`. See `exception-handling.md`.
+- **Include tests.** When generating a service or controller, generate corresponding test classes. See `testing.md`.
