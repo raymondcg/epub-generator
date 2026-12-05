@@ -18,7 +18,7 @@
 	"chapters": [
 		{
 			"id": "1",
-			"chapterNumber": "1",
+			"chapterSequence": 1, "volumeSequence": 1,
 			"chapterTitle": "Cultivation with Broken Meridians",
 			"needsReview": "False",
 			"url": "https://m.wuxiaworld.co/Ancient-Godly-Monarch/1021910.html",
@@ -26,7 +26,7 @@
 		},
 		{
 			"id": "2",
-			"chapterNumber": "2",
+			"chapterSequence": 2, "volumeSequence": 1,
 			"chapterTitle": "Repaying Gratitude with Emnity",
 			"needsReview": "False",
 			"url": "https://m.wuxiaworld.co/Ancient-Godly-Monarch/1021911.html",
@@ -34,7 +34,7 @@
 		},
 		{
 			"id": "3",
-			"chapterNumber": "3",
+			"chapterSequence": 3, "volumeSequence": 1,
 			"chapterTitle": "Awakening of a Genius",
 			"needsReview": "False",
 			"url": "https://m.wuxiaworld.co/Ancient-Godly-Monarch/1230119.html",
@@ -42,7 +42,7 @@
 		},
 		{
 			"id": "4",
-			"chapterNumber": "4",
+			"chapterSequence": 4, "volumeSequence": 1,
 			"chapterTitle": "The Tempered ThousandHammer Refinement Technique",
 			"needsReview": "False",
 			"url": "https://m.wuxiaworld.co/Ancient-Godly-Monarch/1230120.html",
@@ -50,7 +50,7 @@
 		},
 		{
 			"id": "5",
-			"chapterNumber": "5",
+			"chapterSequence": 5, "volumeSequence": 1,
 			"chapterTitle": "Autumn Snow's Attitude",
 			"needsReview": "False",
 			"url": "https://m.wuxiaworld.co/Ancient-Godly-Monarch/1021914.html",
@@ -58,7 +58,7 @@
 		},
 		{
 			"id": "6",
-			"chapterNumber": "6",
+			"chapterSequence": 6, "volumeSequence": 1,
 			"chapterTitle": "Autumn Snow's Attitude",
 			"needsReview": "False",
 			"url": "https://m.wuxiaworld.co/Ancient-Godly-Monarch/1021914.html",

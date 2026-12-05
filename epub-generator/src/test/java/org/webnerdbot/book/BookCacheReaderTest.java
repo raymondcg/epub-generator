@@ -58,8 +58,7 @@ class BookCacheReaderTest {
     void canonicalIdFallsBackWhenTempMissing() throws Exception {
         String id = "ancientgodlymonarch";
         when( valueOperations.get( "book:temp:" + id ) ).thenReturn( null );
-        when( valueOperations.get( "book:" + id ) )
-                .thenReturn( objectMapper.writeValueAsString( sampleBook( id ) ) );
+        when( valueOperations.get( "book:" + id ) ).thenReturn( objectMapper.writeValueAsString( sampleBook( id ) ) );
 
         Optional<Book> found = reader.findById( id );
         assertTrue( found.isPresent() );

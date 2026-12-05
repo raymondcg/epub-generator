@@ -9,7 +9,7 @@
         <#list chapters as chapter>
         <section class="body-rw Chapter-rw" epub:type="bodymatter chapter">
             <header>
-                <p id="chapter_${chapter.number}" class="chapter">${chapter.number}: ${chapter.title?html}</p>
+                <p id="chapter_${chapter.volumeSequence!1}_${(chapter.chapterSequence)!(chapter?index + 1)}" class="chapter">${chapter.title?html}</p>
             </header>
 		    <p>${chapter.body?html?replace("\n", "</p>\n\t\t<p>")}</p>
         </section>
