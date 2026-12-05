@@ -85,8 +85,7 @@ public class EpubControllerTest {
                 .andExpect( header().string( "X-EpubCheck-Valid", "true" ) )
                 .andExpect( header().string( "X-EpubCheck-Fatal", "0" ) )
                 .andExpect( header().string( "X-EpubCheck-Errors", "0" ) )
-                .andExpect( header().string( "X-EpubCheck-Warnings", "0" ) )
-                .andExpect( content().bytes( epub ) );
+                .andExpect( header().string( "X-EpubCheck-Warnings", "0" ) ).andExpect( content().bytes( epub ) );
     }
 
     @DisplayName("POST sanitizes Content-Disposition filename")

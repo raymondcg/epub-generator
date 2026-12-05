@@ -1,11 +1,11 @@
 # REQUIREMENTS — epub-generator
 
-**Version:** 1.1.0  
+**Version:** 1.2.0  
 **Last verified against codebase:** 2026-12-05
 
 ## BLUF
 
-Generator builds one EPUB per request from Redis book JSON + caller-supplied cover bytes. It does not mount bookdb and does not persist canonical books.
+Generator builds one EPUB per request from Redis book JSON + caller-supplied cover bytes. It does not mount bookdb and does not persist canonical books. Volume splitting and chapter cleanup belong to the orchestrator.
 
 ## Generate API
 
@@ -21,6 +21,12 @@ Generator builds one EPUB per request from Redis book JSON + caller-supplied cov
 - **404:** book id not in Redis  
 - **413:** multipart too large  
 
+## Chapter rendering
+
+- Headings / TOC entries use **`${chapter.title}` only** (no sequence prefix).
+- Anchors: `chapter_${volumeSequence}_${chapterSequence}` (defaults `1` / `0` when missing).
+- JSON: `chapterSequence` with `@JsonAlias("chapterNumber")`; `volumeSequence`, `update`, `contentHash` accepted on chapter objects.
+
 ## Redis
 
 - Read-only for book JSON.
@@ -28,5 +34,6 @@ Generator builds one EPUB per request from Redis book JSON + caller-supplied cov
 
 ## Appendix B — history
 
+- **1.2.0 (2026-12-05):** Title-only FreeMarker headings; anchors use volume+chapter sequence; chapter model renamed from `chapterNumber`.
 - **1.1.0 (2026-12-05):** Replaced multipart `book` JSON with `bookId` + Redis load; cover remains API parameter.
 - **1.0.0:** Multipart book JSON + cover generate API.

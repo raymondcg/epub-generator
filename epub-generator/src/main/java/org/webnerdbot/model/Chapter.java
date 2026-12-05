@@ -2,22 +2,30 @@ package org.webnerdbot.model;
 
 import java.util.Objects;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class Chapter implements Comparable<Chapter> {
 
     private String id;
 
-    @JsonProperty("chapterNumber")
-    private String number;
+    @JsonDeserialize(using = LenientIntegerDeserializer.class)
+    private Integer volumeSequence = 1;
+
+    @JsonAlias("chapterNumber")
+    @JsonDeserialize(using = LenientIntegerDeserializer.class)
+    private Integer chapterSequence;
 
     @JsonProperty("chapterTitle")
     private String title;
 
     private String body = "";
     private String url;
+    private String contentHash;
+    private boolean update;
 
     public Chapter() {
         super();
@@ -39,12 +47,20 @@ public class Chapter implements Comparable<Chapter> {
         this.url = url;
     }
 
-    public String getNumber() {
-        return number;
+    public Integer getVolumeSequence() {
+        return volumeSequence;
     }
 
-    public void setNumber( String number ) {
-        this.number = number;
+    public void setVolumeSequence( Integer volumeSequence ) {
+        this.volumeSequence = volumeSequence;
+    }
+
+    public Integer getChapterSequence() {
+        return chapterSequence;
+    }
+
+    public void setChapterSequence( Integer chapterSequence ) {
+        this.chapterSequence = chapterSequence;
     }
 
     public String getTitle() {
@@ -63,9 +79,25 @@ public class Chapter implements Comparable<Chapter> {
         this.body = body;
     }
 
+    public String getContentHash() {
+        return contentHash;
+    }
+
+    public void setContentHash( String contentHash ) {
+        this.contentHash = contentHash;
+    }
+
+    public boolean isUpdate() {
+        return update;
+    }
+
+    public void setUpdate( boolean update ) {
+        this.update = update;
+    }
+
     @Override
     public int hashCode() {
-        return Objects.hash( body, id, number, title, url );
+        return Objects.hash( body, chapterSequence, contentHash, id, title, update, url, volumeSequence );
     }
 
     @Override
@@ -77,29 +109,33 @@ public class Chapter implements Comparable<Chapter> {
             return false;
         }
         Chapter other = (Chapter) obj;
-        return Objects.equals( body, other.body ) && Objects.equals( id, other.id )
-                && Objects.equals( number, other.number ) && Objects.equals( title, other.title )
-                && Objects.equals( url, other.url );
+        return Objects.equals( body, other.body ) && Objects.equals( chapterSequence, other.chapterSequence )
+                && Objects.equals( contentHash, other.contentHash ) && Objects.equals( id, other.id )
+                && Objects.equals( title, other.title ) && update == other.update && Objects.equals( url, other.url )
+                && Objects.equals( volumeSequence, other.volumeSequence );
     }
 
     @Override
     public String toString() {
-        return "Chapter [id=" + id + ", number=" + number + ", title=" + title + "]";
+        return "Chapter [id=" + id + ", volumeSequence=" + volumeSequence + ", chapterSequence=" + chapterSequence
+                + ", title=" + title + "]";
     }
 
     @Override
     public int compareTo( Chapter otherChapter ) {
-        return Integer.compare( parseChapterNumber( this.number ), parseChapterNumber( otherChapter.number ) );
+        int volumeCompare = Integer.compare( volumeOrDefault( this.volumeSequence ),
+                volumeOrDefault( otherChapter.volumeSequence ) );
+        if ( volumeCompare != 0 ) {
+            return volumeCompare;
+        }
+        return Integer.compare( sequenceOrMax( this.chapterSequence ), sequenceOrMax( otherChapter.chapterSequence ) );
     }
 
-    private static int parseChapterNumber( String number ) {
-        if ( number == null || number.isBlank() ) {
-            return Integer.MAX_VALUE;
-        }
-        try {
-            return Integer.parseInt( number.trim() );
-        } catch ( NumberFormatException e ) {
-            return Integer.MAX_VALUE;
-        }
+    private static int volumeOrDefault( Integer volume ) {
+        return volume == null || volume < 1 ? 1 : volume;
+    }
+
+    private static int sequenceOrMax( Integer sequence ) {
+        return sequence == null ? Integer.MAX_VALUE : sequence;
     }
 }

@@ -22,8 +22,8 @@ public final class PathTokens {
     }
 
     public static String safeEpubFileName( String fileName, String fallbackBookId ) {
-        String sanitized = fileName == null ? "" : fileName.replace( "\"", "" ).replace( "\r", "" ).replace( "\n", "" )
-                .trim();
+        String sanitized = fileName == null ? ""
+                : fileName.replace( "\"", "" ).replace( "\r", "" ).replace( "\n", "" ).trim();
         String withoutExt = sanitized.toLowerCase().endsWith( ".epub" )
                 ? sanitized.substring( 0, sanitized.length() - 5 )
                 : sanitized;

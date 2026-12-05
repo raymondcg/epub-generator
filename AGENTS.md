@@ -6,12 +6,12 @@
 - Update this file after your task completes (incremental updates only for relevant changes)
 
 ## Last Updated
-- **Date**: 2026-12-05T01:20:00Z
-- **Task**: Redis bookId generate API (bookId + cover multipart)
+- **Date**: 2026-12-05T21:40:00Z
+- **Task**: Title-only chapter headings; chapterSequence/volumeSequence
 - **Developer**: AI Agent
 
 ## Description
-Long-lived Spring Boot service that loads book JSON from shared Redis by `bookId` (`book:temp:{id}` then `book:{id}`), accepts a cover image multipart, builds and EpubCheck-validates a single EPUB in memory, and exposes the latest validation report per book id (LRU + TTL). POST `/api/v1/epub` returns EPUB bytes with `X-EpubCheck-*` headers. Canonical persistence and volume splitting belong to callers (orchestrator).
+Long-lived Spring Boot service that loads book JSON from shared Redis by `bookId` (`book:temp:{id}` then `book:{id}`), accepts a cover image multipart, builds and EpubCheck-validates a single EPUB in memory, and exposes the latest validation report per book id (LRU + TTL). FreeMarker renders **chapter title only** (anchors `chapter_{volume}_{sequence}`). POST `/api/v1/epub` returns EPUB bytes with `X-EpubCheck-*` headers. Canonical persistence and volume splitting belong to callers (orchestrator).
 
 ## Technology Stack
 - Java 25, Maven multi-module

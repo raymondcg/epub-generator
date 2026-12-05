@@ -116,7 +116,8 @@ Request `book` part maps to `Book` / `Chapter`:
   "chapters": [
     {
       "id": "ch1",
-      "chapterNumber": "1",
+      "volumeSequence": 1,
+      "chapterSequence": 1,
       "chapterTitle": "Chapter One",
       "body": "Chapter text with newlines.",
       "url": "https://example.com/chapter/1"
@@ -131,7 +132,8 @@ Request `book` part maps to `Book` / `Chapter`:
 | `title` | Used for EPUB filename (`title` lowercased, spaces removed) |
 | `crawldate` / `lastUpdated` | `YYYY-MM-DD` |
 | `chapters[].body` | Chapter text; XML-escaped in the EPUB (`?html`); newlines become paragraph breaks. Empty/null bodies are skipped |
-| `chapters[].chapterNumber` / `chapterTitle` | JSON names for number and title |
+| `chapters[].chapterSequence` / `volumeSequence` | Sort/anchor ids; headings use `chapterTitle` only |
+| `chapters[].chapterTitle` | Rendered as the chapter heading (no sequence prefix) |
 
 Volume splitting is not performed here; callers should send one volume per request.
 

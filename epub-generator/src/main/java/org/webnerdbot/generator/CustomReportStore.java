@@ -74,6 +74,6 @@ public class CustomReportStore {
         reports.entrySet().removeIf( entry -> entry.getValue().storedAt().isBefore( cutoff ) );
     }
 
-    private record TimedReport(EpubCheckReportDto report, Instant storedAt) {
+    private record TimedReport( EpubCheckReportDto report, Instant storedAt ) {
     }
 }

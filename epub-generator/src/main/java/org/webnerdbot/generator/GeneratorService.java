@@ -13,6 +13,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 import org.apache.commons.io.IOUtils;
 import org.apache.logging.log4j.LogManager;
@@ -73,6 +74,7 @@ public class GeneratorService {
             }
         }
         Collections.sort( chapters );
+        assignMissingSequences( chapters );
 
         String title = book.getTitle() != null ? book.getTitle() : bookId;
         GenerationResult result = createEpub( chapters, book.getCrawldate(), bookId, title, book.getAuthor(),
@@ -87,8 +89,8 @@ public class GeneratorService {
             String bookTitle, String author, String translator, String editor, String publisher, String subject,
             String description, byte[] coverBytes, CoverFormat coverFormat ) {
         Instant start = Instant.now();
-        String normalizedName = PathTokens.safeToken( bookTitle == null ? "" : bookTitle.replace( " ", "" ).toLowerCase(),
-                bookIdString );
+        String normalizedName = PathTokens
+                .safeToken( bookTitle == null ? "" : bookTitle.replace( " ", "" ).toLowerCase(), bookIdString );
         CustomReport customReport = new CustomReport( normalizedName );
         LOGGER.info( "{} ePub -- Started", bookTitle );
 
@@ -206,5 +208,49 @@ public class GeneratorService {
     private String createContainerXml() {
         Map<String, Object> input = new HashMap<>();
         return templateCreation.createString( input, "container.ftl" );
+    }
+
+    /**
+     * Fill missing volume/chapter sequences so FreeMarker anchors stay unique within this EPUB.
+     */
+    static void assignMissingSequences( List<Chapter> chapters ) {
+        Integer currentVolume = null;
+        int seq = 0;
+        int index = 0;
+        for ( Chapter chapter : chapters ) {
+            int volume = chapter.getVolumeSequence() == null || chapter.getVolumeSequence() < 1 ? 1
+                    : chapter.getVolumeSequence();
+            chapter.setVolumeSequence( volume );
+            if ( chapter.getChapterSequence() == null ) {
+                if ( currentVolume == null || volume != currentVolume ) {
+                    currentVolume = volume;
+                    seq = 1;
+                } else {
+                    seq++;
+                }
+                chapter.setChapterSequence( seq );
+            } else {
+                currentVolume = volume;
+                seq = chapter.getChapterSequence();
+            }
+            // Resolve remaining collisions within the same volume by falling back to list order.
+            if ( hasDuplicateSequence( chapters, index, volume, chapter.getChapterSequence() ) ) {
+                chapter.setChapterSequence( index + 1 );
+                seq = index + 1;
+            }
+            index++;
+        }
+    }
+
+    private static boolean hasDuplicateSequence( List<Chapter> chapters, int index, int volume, Integer sequence ) {
+        for ( int i = 0; i < index; i++ ) {
+            Chapter prior = chapters.get( i );
+            int priorVolume = prior.getVolumeSequence() == null || prior.getVolumeSequence() < 1 ? 1
+                    : prior.getVolumeSequence();
+            if ( priorVolume == volume && Objects.equals( prior.getChapterSequence(), sequence ) ) {
+                return true;
+            }
+        }
+        return false;
     }
 }

@@ -54,7 +54,7 @@ public class GeneratorTest {
         assertReportClean( result.report() );
 
         String toc = readEpubEntry( result.epubBytes(), "OEBPS/toc.xhtml" );
-        assertTrue( toc.contains( "content.xhtml#chapter_1" ) );
+        assertTrue( toc.contains( "content.xhtml#chapter_1_1" ) );
 
         assertTrue( epubContainsEntry( result.epubBytes(), "OEBPS/images/" + book.getBookIdString() + ".jpg" ) );
         assertTrue( customReportStore.get( book.getBookIdString() ).isPresent() );
@@ -66,7 +66,8 @@ public class GeneratorTest {
         Book book = loadSampleBook();
         Chapter empty = new Chapter();
         empty.setId( "empty" );
-        empty.setNumber( "99" );
+        empty.setChapterSequence( 99 );
+        empty.setVolumeSequence( 1 );
         empty.setTitle( "Empty" );
         empty.setBody( "" );
         book.getChapters().add( empty );
