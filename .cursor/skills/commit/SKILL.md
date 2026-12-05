@@ -1,5 +1,5 @@
 ---
-name: commit-pr
+name: commit
 description: Stage changes, create conventional commits, push the feature branch, and create or update a GitHub PR to main via gh CLI. Use when the user wants to commit work, ship a branch, or open a PR for current changes.
 ---
 
@@ -145,7 +145,7 @@ If neither `GH_TOKEN` nor `GITHUB_PAT` is set, `gh auth status` fails — either
 - Auto-create a `feat/...` or `fix/...` branch from plan titles when on `main` (only after plan approval)
 - Target PRs at `main`; ensure squash is the only enabled merge method (read first; confirm before changing)
 - Create a new PR or update the existing **OPEN** one for the branch; if the branch’s PR is MERGED/CLOSED, open a **new** PR from a new branch (never reuse the completed PR)
-- After a successful PR open/update (URL reported), recommend invoking `@pr-cleanup` to watch until the user merges in the portal, then clean up; if PR create fails, do not recommend `@pr-cleanup`; never run cleanup automatically as part of `commit-pr`
+- After a successful PR open/update (URL reported), recommend invoking `@pr-cleanup` to watch until the user merges in the portal, then clean up; if PR create fails, do not recommend `@pr-cleanup`; never run cleanup automatically as part of `commit`
 - On clean+ahead (and dirty) feature branches, run the MERGED/CLOSED gate before Bugbot/push; never push more commits onto a completed-PR branch
 
 ## PR body template

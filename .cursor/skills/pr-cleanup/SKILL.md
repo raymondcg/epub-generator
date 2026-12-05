@@ -5,7 +5,7 @@ description: Watch OPEN feature-branch PRs and checks (read-only) until all chec
 
 # PR cleanup
 
-Watch associated PRs and Actions (read-only) until **all checks pass** (or there are no Actions) and the **user** has merged them in the GitHub web portal, then sync `main` and delete feature branches locally and on the remote. Print the status table **early** and keep it live as each repo updates. Do **not** run this as part of `commit-pr` unless the user separately invokes this skill.
+Watch associated PRs and Actions (read-only) until **all checks pass** (or there are no Actions) and the **user** has merged them in the GitHub web portal, then sync `main` and delete feature branches locally and on the remote. Print the status table **early** and keep it live as each repo updates. Do **not** run this as part of `commit` unless the user separately invokes this skill.
 
 This skill never merges, approves, or closes PRs — viewing and polling only.
 
@@ -89,7 +89,7 @@ Delete only when the row is **ready**:
 
 ## GitHub auth
 
-Same mapping as `commit-pr`. The `gh` CLI reads **GH_TOKEN**, but secure-app-launcher injects the PAT as **GITHUB_PAT**. Map it before running any `gh` command.
+Same mapping as `commit`. The `gh` CLI reads **GH_TOKEN**, but secure-app-launcher injects the PAT as **GITHUB_PAT**. Map it before running any `gh` command.
 
 macOS/Linux (zsh/bash):
 
@@ -113,7 +113,7 @@ If neither `GH_TOKEN` nor `GITHUB_PAT` is set, `gh auth status` fails — either
 
 - Merge, approve, close, or otherwise change PR state (`gh pr merge`, review requests, etc.) — the user merges only in the GitHub web portal
 - Delete `main`
-- Run cleanup as part of `commit-pr` unless the user separately invokes this skill
+- Run cleanup as part of `commit` unless the user separately invokes this skill
 - Force-delete remote branches that still have an OPEN PR
 - `git clean` / discard uncommitted files
 - Use `git branch -D` unless the ready gate already passed (MERGED + Checks=`pass`|`—`, or NO_PR + ancestor-of-`origin/main`)
