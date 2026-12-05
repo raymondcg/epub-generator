@@ -15,7 +15,7 @@ Ship current work: ensure the default base is `main`, auto-create a feature bran
    - **Clean + ahead of `main`** — commits already on the feature branch; skip commit, go to Bugbot → push → PR.
    - **Clean + not ahead** — STOP (nothing to commit or PR).
 3. **Plan** — group related files; draft conventional commit message(s) when dirty; present plan (and the intended feature-branch name if currently on `main`); wait for explicit approval. Do **not** create or switch branches until the plan is approved.
-4. **Branch** — after plan approval only: if on `main`, create and check out a feature branch from the approved plan title (kebab-case; prefer `feat/...`, use `fix/...` for clear bug fixes). If already on a feature branch, keep it. Never commit on `main`. If the user abandons the plan after a branch was created in this run and the branch has no commits, check out `main` and delete the unused local branch.
+4. **Branch** — after plan approval only: if on `main`, create and check out a feature branch from the approved plan title (kebab-case; prefer `feat/...`, use `fix/...` for clear bug fixes). If already on a feature branch, check whether that branch already has a **MERGED** or **CLOSED** PR (`gh pr view --json state`); if so, plan a **new** branch name from `origin/main` instead of committing more onto the completed-PR branch. Otherwise keep the current feature branch. Never commit on `main`. If the user abandons the plan after a branch was created in this run and the branch has no commits, check out `main` and delete the unused local branch.
 5. **Bugbot** — review the work that will land in the PR:
    - Dirty working tree → `Diff: uncommitted changes`
    - Clean tree, branch ahead of `main` → `Diff: branch changes`
@@ -27,9 +27,37 @@ Ship current work: ensure the default base is `main`, auto-create a feature bran
 9. **Push** — `git push origin <branch>` (or `-u origin <branch>` on first push). Never `--force` / `--force-with-lease` for squash.
 10. **Auth** — before calling `gh`, ensure `GH_TOKEN` is set (see **GitHub auth** below).
 11. **PR** — always create or update a PR to `main` (see **Open or update PR** below). Ensure squash is the only allowed merge method (see **Squash-only merge**).
-12. **Output** — commit SHA(s) (if any) and PR URL.
+12. **Output** — commit SHA(s) (if any) and PR URL. After a successful ship, **recommend** invoking `@pr-cleanup` once the PR(s) are **merged** (switch to `main`, pull, delete feature branch(es) locally and on the remote). Do **not** run `@pr-cleanup` automatically as part of this skill.
 
 ## Open or update PR
+
+**Always check PR state first** (do this before assuming an existing PR can be reused):
+
+```bash
+gh pr view --json url,state,mergedAt,closedAt,headRefName
+```
+
+| `state` | Action |
+| --- | --- |
+| no PR / `gh` errors with not found | Create a **new** PR (below) |
+| `OPEN` | Reuse it — push already updates the branch; optionally `gh pr edit` title/body. Report the existing URL |
+| `MERGED` or `CLOSED` | **Do not** edit or “update” that PR. Treat it as gone. Cut a **new** feature branch from `origin/main`, cherry-pick only the new unmerged commit(s), push, and `gh pr create` a **new** PR |
+
+### Why MERGED/CLOSED must not be reused
+
+`gh pr view` still resolves the old PR for the branch name after squash-merge. Editing its title/body or reporting its URL does **not** put new commits into review — the PR stays completed and `main` never sees the new work. Always open a fresh PR from a new branch in that case.
+
+### New branch after a completed PR
+
+```bash
+git fetch origin main
+git checkout -b feat/<new-slug> origin/main
+git cherry-pick <sha-of-new-commit(s)>
+git push -u origin HEAD
+gh pr create --base main --title "<title>" --body "<body>"
+```
+
+Prefer a new slug (do not recycle the merged branch name). Include only commits that are not already on `origin/main`.
 
 ### New PR
 
@@ -37,15 +65,15 @@ Ship current work: ensure the default base is `main`, auto-create a feature bran
 gh pr create --base main --title "<title>" --body "<body>"
 ```
 
-### Existing PR
+### Existing OPEN PR
 
-If a PR for this branch already exists, do **not** open a duplicate. The normal push already updates it. Report the existing URL:
+If an **OPEN** PR for this branch already exists, do **not** open a duplicate. The normal push already updates it. Report the existing URL:
 
 ```bash
-gh pr view --json url -q .url
+gh pr view --json url,state -q .url
 ```
 
-Optional: refresh title/body with `gh pr edit` when the summary materially changed.
+Optional: refresh title/body with `gh pr edit` when the summary materially changed — **only when `state` is `OPEN`**.
 
 ## Squash-only merge
 
@@ -115,7 +143,8 @@ If neither `GH_TOKEN` nor `GITHUB_PAT` is set, `gh auth status` fails — either
 - Review with `Diff: uncommitted changes` when dirty, `Diff: branch changes` when clean and ahead of `main`
 - Auto-create a `feat/...` or `fix/...` branch from plan titles when on `main` (only after plan approval)
 - Target PRs at `main`; ensure squash is the only enabled merge method (read first; confirm before changing)
-- Create a new PR or update the existing one for the branch
+- Create a new PR or update the existing **OPEN** one for the branch; if the branch’s PR is MERGED/CLOSED, open a **new** PR from a new branch (never reuse the completed PR)
+- After a successful ship, recommend invoking `@pr-cleanup` once the PR(s) are merged; never run cleanup automatically as part of `commit-pr`
 
 ## PR body template
 
@@ -144,3 +173,5 @@ Include breaking changes and related issues when applicable. No AI attribution.
 | `gh` missing | `brew install gh` or install GitHub CLI |
 | `gh` not authenticated | Map the launcher token: `export GH_TOKEN="${GH_TOKEN:-$GITHUB_PAT}"`; if `GITHUB_PAT` is unset, run `sdlc-build-rpi-pre-reqs` or `gh auth login` |
 | Squash-only API fails | Warn user; still create/update PR; merges to `main` must use squash |
+| Branch PR is `MERGED` or `CLOSED` | Do not `gh pr edit` / report that URL as the ship target. New branch from `origin/main` + cherry-pick new commits + `gh pr create` |
+| `gh pr view` succeeds but `state` ≠ `OPEN` | Same as MERGED/CLOSED — completed PRs are not updatable for new work |
