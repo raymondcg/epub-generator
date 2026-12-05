@@ -27,7 +27,7 @@ Ship current work: ensure the default base is `main`, auto-create a feature bran
 9. **Push** — `git push origin <branch>` (or `-u origin <branch>` on first push). Never `--force` / `--force-with-lease` for squash.
 10. **Auth** — before calling `gh`, ensure `GH_TOKEN` is set (see **GitHub auth** below).
 11. **PR** — always create or update a PR to `main` (see **Open or update PR** below). Ensure squash is the only allowed merge method (see **Squash-only merge**).
-12. **Output** — commit SHA(s) (if any) and PR URL. After a successful ship, **recommend** invoking `@pr-cleanup` once the PR(s) are **merged** (switch to `main`, pull, delete feature branch(es) locally and on the remote). Do **not** run `@pr-cleanup` automatically as part of this skill.
+12. **Output** — commit SHA(s) (if any) and PR URL. After a successful ship, **recommend** invoking `@pr-cleanup` to watch PR/check status until the user merges in the GitHub portal, then switch to `main`, pull, and delete feature branch(es). Do **not** run `@pr-cleanup` automatically as part of this skill.
 
 ## Open or update PR
 
@@ -144,7 +144,7 @@ If neither `GH_TOKEN` nor `GITHUB_PAT` is set, `gh auth status` fails — either
 - Auto-create a `feat/...` or `fix/...` branch from plan titles when on `main` (only after plan approval)
 - Target PRs at `main`; ensure squash is the only enabled merge method (read first; confirm before changing)
 - Create a new PR or update the existing **OPEN** one for the branch; if the branch’s PR is MERGED/CLOSED, open a **new** PR from a new branch (never reuse the completed PR)
-- After a successful ship, recommend invoking `@pr-cleanup` once the PR(s) are merged; never run cleanup automatically as part of `commit-pr`
+- After a successful ship, recommend invoking `@pr-cleanup` to watch until the user merges in the portal, then clean up; never run cleanup automatically as part of `commit-pr`
 
 ## PR body template
 
