@@ -1,0 +1,145 @@
+---
+name: commit-pr
+description: Stage changes, create conventional commits, push the feature branch, and create or update a GitHub PR to main via gh CLI. Use when the user wants to commit work, ship a branch, or open a PR for current changes.
+---
+
+# Commit & PR
+
+Ship current work: ensure the default base is `main`, auto-create a feature branch when needed, commit (with Bugbot fixes), push normally, and always create or update a PR to `main`. Squash happens only on PR merge to `main` — never rewrite or force-push the feature branch for squash.
+
+## Sequence
+
+1. **Base branch** — confirm the repo default base is `main` (`git symbolic-ref refs/remotes/origin/HEAD` or `gh repo view --json defaultBranchRef -q .defaultBranchRef.name`). STOP if it is `master` (or anything other than `main`); tell the user the skill requires `main`.
+2. **Review** — `git status`, `git diff`, `git branch --show-current`. Classify the working state:
+   - **Dirty** — uncommitted changes to ship.
+   - **Clean + ahead of `main`** — commits already on the feature branch; skip commit, go to Bugbot → push → PR.
+   - **Clean + not ahead** — STOP (nothing to commit or PR).
+3. **Plan** — group related files; draft conventional commit message(s) when dirty; present plan (and the intended feature-branch name if currently on `main`); wait for explicit approval. Do **not** create or switch branches until the plan is approved.
+4. **Branch** — after plan approval only: if on `main`, create and check out a feature branch from the approved plan title (kebab-case; prefer `feat/...`, use `fix/...` for clear bug fixes). If already on a feature branch, keep it. Never commit on `main`. If the user abandons the plan after a branch was created in this run and the branch has no commits, check out `main` and delete the unused local branch.
+5. **Bugbot** — review the work that will land in the PR:
+   - Dirty working tree → `Diff: uncommitted changes`
+   - Clean tree, branch ahead of `main` → `Diff: branch changes`
+   Follow the `review-bugbot` skill (Task/`bugbot` subagent when available; otherwise in-place). Present findings in the compact Severity / Location / Finding table.
+6. **Select fixes** — if Bugbot reported **one or more** findings, ask which to fix and wait for an explicit choice (including “none” / skip). If there are **zero** findings (or no diff to review), skip this step and continue.
+7. **Apply fixes** — perform only the selected fixes; leave unselected findings alone. Do not re-run Bugbot unless the user asks. Include these edits in the upcoming commit (and thus the PR). Do not re-approve the commit message unless the user changes it.
+8. **Commit** — only when the tree is dirty (or became dirty from Bugbot fixes). Stage specific files (original plan + Bugbot fix files; never `git add -A` / `git add .`); commit with approved message. Keep feature-branch history as committed — do **not** soft-reset, squash locally, or rewrite history before push. If the tree is clean and the branch is already ahead of `main`, skip commit.
+9. **Push** — `git push origin <branch>` (or `-u origin <branch>` on first push). Never `--force` / `--force-with-lease` for squash.
+10. **Auth** — before calling `gh`, ensure `GH_TOKEN` is set (see **GitHub auth** below).
+11. **PR** — always create or update a PR to `main` (see **Open or update PR** below). Ensure squash is the only allowed merge method (see **Squash-only merge**).
+12. **Output** — commit SHA(s) (if any) and PR URL.
+
+## Open or update PR
+
+### New PR
+
+```bash
+gh pr create --base main --title "<title>" --body "<body>"
+```
+
+### Existing PR
+
+If a PR for this branch already exists, do **not** open a duplicate. The normal push already updates it. Report the existing URL:
+
+```bash
+gh pr view --json url -q .url
+```
+
+Optional: refresh title/body with `gh pr edit` when the summary materially changed.
+
+## Squash-only merge
+
+Squash is the **only** merge path onto `main`. Do **not** squash on the feature branch and do **not** force-push to achieve a single commit.
+
+Before changing settings, read the current merge policy:
+
+```bash
+gh api "repos/{owner}/{repo}" --jq "{allow_squash_merge,allow_merge_commit,allow_rebase_merge}"
+```
+
+If squash is already the only enabled method, skip the PATCH. If merge commit or rebase is still enabled, tell the user the skill wants squash-only and ask before applying:
+
+```bash
+gh api "repos/{owner}/{repo}" -X PATCH \
+  -f allow_squash_merge=true \
+  -f allow_merge_commit=false \
+  -f allow_rebase_merge=false
+```
+
+Resolve `{owner}/{repo}` from `gh repo view --json nameWithOwner -q .nameWithOwner`. If the API call fails for permissions, warn the user that merge commits/rebase may still be enabled and that merges to `main` must use squash. Never PATCH merge settings without either confirming they already match or getting user confirmation.
+
+## GitHub auth
+
+The `gh` CLI reads **GH_TOKEN**, but secure-app-launcher injects the PAT as **GITHUB_PAT**. Map it before running any `gh` command so a launcher-provided token authenticates without an interactive `gh auth login`.
+
+macOS/Linux (zsh/bash):
+
+```bash
+export GH_TOKEN="${GH_TOKEN:-$GITHUB_PAT}"
+gh auth status
+```
+
+Windows (PowerShell):
+
+```powershell
+$env:GH_TOKEN = if ($env:GH_TOKEN) { $env:GH_TOKEN } else { $env:GITHUB_PAT }
+gh auth status
+```
+
+If neither `GH_TOKEN` nor `GITHUB_PAT` is set, `gh auth status` fails — either authenticate interactively (`gh auth login`) or relaunch Cursor via secure-app-launcher with `GITHUB_PAT` in the vault (run `sdlc-build-rpi-pre-reqs`).
+
+## Hard rules
+
+**NEVER**
+
+- Commit on `main`
+- Proceed when the default base is `master` (or anything other than `main`)
+- `git add -A` / `git add .`
+- `--no-verify`, `--no-gpg-sign`, `--force` / `-f` / `--force-with-lease`, `--amend` on pushed commits
+- Soft-reset or locally squash the feature branch to fake a single commit
+- Ask whether to open a PR — always create or update
+- Add AI attribution (`Co-Authored-By`, `Generated with...`)
+- Skip the approval step for the commit/ship plan
+- Create a feature branch before the plan is approved
+- Ask for Bugbot fix selection when there are zero findings
+- Unconditionally PATCH repo merge settings without a read-first check / user confirmation
+- Run `git commit` when the working tree is clean (use push/PR-only path instead)
+
+**ALWAYS**
+
+- Conventional commit: `type(scope): description` — types: `feat` `fix` `docs` `style` `refactor` `perf` `test` `chore` `ci` `build`
+- Imperative mood, lowercase start, no trailing period
+- Title ≤ 50 chars (description ≤ 72)
+- Stage specific paths only
+- When Bugbot reports findings, wait for the user to choose which to fix (or skip) before committing; stage those fix files with the planned changes so they land in the same commit and PR
+- Review with `Diff: uncommitted changes` when dirty, `Diff: branch changes` when clean and ahead of `main`
+- Auto-create a `feat/...` or `fix/...` branch from plan titles when on `main` (only after plan approval)
+- Target PRs at `main`; ensure squash is the only enabled merge method (read first; confirm before changing)
+- Create a new PR or update the existing one for the branch
+
+## PR body template
+
+```markdown
+## Summary
+<1-3 bullet points>
+
+## Changes
+- <change>
+
+## Testing
+- [ ] <check>
+```
+
+Include breaking changes and related issues when applicable. No AI attribution.
+
+## Errors
+
+| Symptom | Action |
+| --- | --- |
+| Default base is `master` (not `main`) | STOP — skill requires `main` |
+| On `main` with work to ship | After plan approval: `git checkout -b feat/<slug-from-plans>` (or `fix/...`) then continue |
+| Plan abandoned after unused branch create | `git checkout main` and delete the unused local branch |
+| Clean tree and not ahead of `main` | Stop — nothing to commit or PR |
+| Clean tree but ahead of `main` | Skip commit; Bugbot with `Diff: branch changes`; push; open/update PR |
+| `gh` missing | `brew install gh` or install GitHub CLI |
+| `gh` not authenticated | Map the launcher token: `export GH_TOKEN="${GH_TOKEN:-$GITHUB_PAT}"`; if `GITHUB_PAT` is unset, run `sdlc-build-rpi-pre-reqs` or `gh auth login` |
+| Squash-only API fails | Warn user; still create/update PR; merges to `main` must use squash |

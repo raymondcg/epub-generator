@@ -6,16 +6,16 @@
 - Update this file after your task completes (incremental updates only for relevant changes)
 
 ## Last Updated
-- **Date**: 2026-12-04T02:10:00Z
-- **Task**: Bugbot generator hardening (cover magic bytes, path sanitize, EpubCheck headers, report TTL)
+- **Date**: 2026-12-05T01:20:00Z
+- **Task**: Redis bookId generate API (bookId + cover multipart)
 - **Developer**: AI Agent
 
 ## Description
-Long-lived Spring Boot service that accepts book JSON + cover image, builds and EpubCheck-validates a single EPUB in memory, and exposes the latest validation report per book id (LRU + TTL). POST `/api/v1/epub` returns EPUB bytes with `X-EpubCheck-*` headers. Persistence and volume splitting belong to callers (orchestrator).
+Long-lived Spring Boot service that loads book JSON from shared Redis by `bookId` (`book:temp:{id}` then `book:{id}`), accepts a cover image multipart, builds and EpubCheck-validates a single EPUB in memory, and exposes the latest validation report per book id (LRU + TTL). POST `/api/v1/epub` returns EPUB bytes with `X-EpubCheck-*` headers. Canonical persistence and volume splitting belong to callers (orchestrator).
 
 ## Technology Stack
 - Java 25, Maven multi-module
-- Spring Boot 4.2.0 (`spring-boot-starter-web`, Log4j2)
+- Spring Boot 4.2.0 (`spring-boot-starter-web`, `spring-boot-starter-data-redis`, Log4j2)
 - FreeMarker EPUB templates, Jackson, EpubCheck 5.4.0
 - Container: multi-stage Dockerfile (Maven Corretto 25 → Amazon Corretto 25)
 
@@ -25,10 +25,11 @@ epub-generator-build/          # root aggregator POM
   epub-generator-bom/          # dependency/plugin BOM (exec classifier fat JAR)
   epub-generator/              # Spring Boot app module
     src/main/java/.../web/     # REST controllers + exception advice
+    src/main/java/.../book/    # Redis book reader
     src/main/java/.../generator/  # in-memory generate + report store
-    src/main/resources/application.yml  # multipart limits + report-store cap
+    src/main/resources/application.yml  # Redis + multipart limits + report-store cap
     src/main/resources/templates/ # FreeMarker EPUB templates
-  scripts/                     # container smoke test
+  scripts/                     # container smoke test (starts Redis + seeds book)
   .github/workflows/           # Docker Hub build/push + smoke
 ```
 
@@ -40,7 +41,7 @@ epub-generator-build/          # root aggregator POM
 
 **Prerequisites:** JDK 25+, Maven 3.9+, Podman (or Docker) for image smoke
 
-**Environment Setup:** Defaults in `epub-generator/src/main/resources/application.yml` (`spring.servlet.multipart.max-file-size` / `max-request-size`, `epub.report-store.max-entries`, `epub.report-store.ttl` default `PT15M`). No `.env` required.
+**Environment Setup:** Defaults in `epub-generator/src/main/resources/application.yml` (`REDIS_HOST`/`REDIS_PORT`, multipart limits, `epub.report-store.*`). Book JSON must already exist in Redis before generate.
 
 **Setup Commands:**
 1. **Install / build:** `mvn --batch-mode --errors --fail-at-end --show-version clean install`
@@ -56,7 +57,7 @@ epub-generator-build/          # root aggregator POM
 
 **Common Issues:**
 - Use `epub-generator-exec.jar` (classifier `exec`), not the thin jar
-- Cover part (JPEG/PNG) and non-blank `book.id` are required on generate
+- Multipart `bookId` + cover (JPEG/PNG) required; missing Redis book → 404
 - Oversized uploads return HTTP 413; raise multipart limits in `application.yml` if needed
 
 ## Development workflow

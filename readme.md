@@ -1,6 +1,6 @@
 # EPUB Generator
 
-Spring Boot HTTP service that builds a single EPUB in memory from book JSON and a cover image, validates it with EpubCheck, and keeps the latest validation report per book id. No persistent book/EPUB storage.
+Spring Boot HTTP service that builds a single EPUB in memory from a Redis-backed book id and a cover image multipart, validates it with EpubCheck, and keeps the latest validation report per book id. Canonical book persistence belongs to callers (orchestrator); this service **reads** Redis for book JSON.
 
 ## Build
 
@@ -26,9 +26,13 @@ Defaults live in `epub-generator/src/main/resources/application.yml`:
 
 ```yaml
 spring:
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
   servlet:
     multipart:
-      max-file-size: 50MB      # max size per multipart part (book JSON or cover)
+      max-file-size: 50MB      # max size per multipart part (cover)
       max-request-size: 55MB   # max size of the whole multipart request
 
 epub:
@@ -36,7 +40,7 @@ epub:
     max-entries: 100           # in-memory EpubCheck reports; oldest evicted when exceeded
 ```
 
-Override via Spring external config or env (e.g. `SPRING_SERVLET_MULTIPART_MAX_FILE_SIZE`, `EPUB_REPORT_STORE_MAX_ENTRIES`).
+Override via Spring external config or env (e.g. `REDIS_HOST`, `REDIS_PORT`, `SPRING_SERVLET_MULTIPART_MAX_FILE_SIZE`, `EPUB_REPORT_STORE_MAX_ENTRIES`).
 
 ## Run (Podman)
 
@@ -64,16 +68,16 @@ Generate one EPUB. Multipart form:
 
 | Part | Content type | Description |
 |------|--------------|-------------|
-| `book` | `application/json` | Book document (see JSON structure below) |
+| `bookId` | text | Book id already present in Redis (`book:temp:{id}` preferred, else `book:{id}`) |
 | `cover` | `image/jpeg` or `image/png` | Cover image bytes |
 
 **Success:** `200` with body `application/epub+zip` and `Content-Disposition: attachment; filename="<normalized-title>.epub"`. Also stores/replaces the EpubCheck report for `book.id`.
 
-**Errors:** `400` for missing parts, invalid JSON, blank `id`, or unsupported cover type; `413` if upload exceeds configured max sizes; `500` for unexpected generation failures.
+**Errors:** `400` for missing parts or unsupported cover type; `404` if book id is missing from Redis; `413` if upload exceeds configured max sizes; `500` for unexpected generation failures.
 
 ```bash
 curl -sS -o out.epub -w "%{http_code}\n" \
-  -F "book=@book.json;type=application/json" \
+  -F "bookId=ancientgodlymonarch" \
   -F "cover=@cover.jpg;type=image/jpeg" \
   http://localhost:8080/api/v1/epub
 ```
