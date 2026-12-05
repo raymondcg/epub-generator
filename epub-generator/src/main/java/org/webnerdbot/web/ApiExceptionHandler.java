@@ -23,6 +23,12 @@ public class ApiExceptionHandler {
         return ResponseEntity.status( HttpStatus.BAD_REQUEST ).body( Map.of( "error", message ) );
     }
 
+    @ExceptionHandler(BookNotFoundException.class)
+    public ResponseEntity<Map<String, String>> handleBookNotFound( BookNotFoundException ex ) {
+        String message = ex.getMessage() == null ? "Book not found" : ex.getMessage();
+        return ResponseEntity.status( HttpStatus.NOT_FOUND ).body( Map.of( "error", message ) );
+    }
+
     @ExceptionHandler(MissingServletRequestPartException.class)
     public ResponseEntity<Map<String, String>> handleMissingPart( MissingServletRequestPartException ex ) {
         return ResponseEntity.status( HttpStatus.BAD_REQUEST )

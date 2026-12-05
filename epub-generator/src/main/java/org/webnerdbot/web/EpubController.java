@@ -14,13 +14,13 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
+import org.webnerdbot.book.BookCacheReader;
 import org.webnerdbot.generator.CustomReportStore;
 import org.webnerdbot.generator.EpubCheckReportDto;
 import org.webnerdbot.generator.GenerationResult;
 import org.webnerdbot.generator.GeneratorService;
 import org.webnerdbot.generator.PathTokens;
 import org.webnerdbot.model.Book;
-import org.webnerdbot.model.BookMapper;
 
 @RestController
 @RequestMapping("/api/v1/epub")
@@ -30,33 +30,27 @@ public class EpubController {
 
     private final GeneratorService generatorService;
     private final CustomReportStore customReportStore;
-    private final BookMapper bookMapper;
+    private final BookCacheReader bookCacheReader;
 
-    public EpubController( GeneratorService generatorService, CustomReportStore customReportStore ) {
+    public EpubController( GeneratorService generatorService, CustomReportStore customReportStore,
+            BookCacheReader bookCacheReader ) {
         this.generatorService = generatorService;
         this.customReportStore = customReportStore;
-        this.bookMapper = new BookMapper();
+        this.bookCacheReader = bookCacheReader;
     }
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ResponseEntity<byte[]> generate( @RequestPart("book") String bookJson,
+    public ResponseEntity<byte[]> generate( @RequestPart("bookId") String bookId,
             @RequestPart("cover") MultipartFile cover ) throws IOException {
-        if ( bookJson == null || bookJson.isBlank() ) {
-            throw new IllegalArgumentException( "Book JSON part is required" );
+        if ( bookId == null || bookId.isBlank() ) {
+            throw new IllegalArgumentException( "bookId part is required" );
         }
         if ( cover == null || cover.isEmpty() ) {
             throw new IllegalArgumentException( "Cover image part is required" );
         }
 
-        Book book;
-        try {
-            book = bookMapper.fromJson( bookJson );
-        } catch ( IOException e ) {
-            throw new IllegalArgumentException( "Invalid book JSON: " + e.getMessage(), e );
-        }
-        if ( book.getId() == null || book.getId().isBlank() ) {
-            throw new IllegalArgumentException( "Book id is required" );
-        }
+        Book book = bookCacheReader.findById( bookId.trim() )
+                .orElseThrow( () -> new BookNotFoundException( bookId.trim() ) );
 
         GenerationResult result = generatorService.generateEpub( book, cover.getBytes(), cover.getContentType() );
         String safeFileName = sanitizeFileName( result.epubFileName(), book.getId() );

@@ -3,6 +3,7 @@ set -euo pipefail
 
 IMAGE_TAG="${1:-epub-generator:smoke}"
 CONTAINER_NAME="epub-generator-smoke-$$"
+REDIS_NAME="epub-generator-smoke-redis-$$"
 HOST_PORT="${SMOKE_HOST_PORT:-18080}"
 BASE_URL="http://127.0.0.1:${HOST_PORT}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -23,12 +24,27 @@ fi
 
 cleanup() {
   "${RUNTIME[@]}" rm -f "${CONTAINER_NAME}" >/dev/null 2>&1 || true
+  "${RUNTIME[@]}" rm -f "${REDIS_NAME}" >/dev/null 2>&1 || true
   rm -f "${EPUB_OUT}" "${REPORT_OUT}"
 }
 trap cleanup EXIT
 
+BOOK_ID="$(python -c 'import json,sys; print(json.load(open(sys.argv[1]))["id"])' "${BOOK_JSON}")"
+
+echo "Starting redis as ${REDIS_NAME}"
+"${RUNTIME[@]}" run -d --name "${REDIS_NAME}" redis:7-alpine >/dev/null
+
+echo "Seeding book ${BOOK_ID} into Redis"
+# Compact JSON into one line for redis-cli
+BOOK_PAYLOAD="$(python -c 'import json,sys; print(json.dumps(json.load(open(sys.argv[1])),separators=(",",":")))' "${BOOK_JSON}")"
+"${RUNTIME[@]}" exec -i "${REDIS_NAME}" redis-cli -x SET "book:${BOOK_ID}" <<<"${BOOK_PAYLOAD}" >/dev/null
+
+REDIS_IP="$("${RUNTIME[@]}" inspect -f '{{range.NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "${REDIS_NAME}")"
+
 echo "Starting ${IMAGE_TAG} as ${CONTAINER_NAME} on port ${HOST_PORT}"
-"${RUNTIME[@]}" run -d --name "${CONTAINER_NAME}" -p "${HOST_PORT}:8080" "${IMAGE_TAG}" >/dev/null
+"${RUNTIME[@]}" run -d --name "${CONTAINER_NAME}" -p "${HOST_PORT}:8080" \
+  -e "REDIS_HOST=${REDIS_IP}" -e "REDIS_PORT=6379" \
+  "${IMAGE_TAG}" >/dev/null
 
 echo "Waiting for service..."
 ready=0
@@ -46,10 +62,8 @@ if [[ "${ready}" != "1" ]]; then
   exit 1
 fi
 
-BOOK_ID="$(python -c 'import json,sys; print(json.load(open(sys.argv[1]))["id"])' "${BOOK_JSON}")"
-
 HTTP_CODE="$(curl -sS -o "${EPUB_OUT}" -w "%{http_code}" \
-  -F "book=<${BOOK_JSON};type=application/json" \
+  -F "bookId=${BOOK_ID}" \
   -F "cover=@${COVER_JPG};type=image/jpeg" \
   "${BASE_URL}/api/v1/epub")"
 
