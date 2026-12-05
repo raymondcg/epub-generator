@@ -12,10 +12,11 @@ Ship current work: ensure the default base is `main`, auto-create a feature bran
 1. **Base branch** — confirm the repo default base is `main` (`git symbolic-ref refs/remotes/origin/HEAD` or `gh repo view --json defaultBranchRef -q .defaultBranchRef.name`). STOP if it is `master` (or anything other than `main`); tell the user the skill requires `main`.
 2. **Review** — `git status`, `git diff`, `git branch --show-current`. Classify the working state:
    - **Dirty** — uncommitted changes to ship.
-   - **Clean + ahead of `main`** — commits already on the feature branch; skip commit, go to Bugbot → push → PR.
+   - **Clean + ahead of `main`** — commits already on the feature branch; skip commit, but still run the MERGED/CLOSED branch gate (step 4) before Bugbot → push → PR.
    - **Clean + not ahead** — STOP (nothing to commit or PR).
-3. **Plan** — group related files; draft conventional commit message(s) when dirty; present plan (and the intended feature-branch name if currently on `main`); wait for explicit approval. Do **not** create or switch branches until the plan is approved.
-4. **Branch** — after plan approval only: if on `main`, create and check out a feature branch from the approved plan title (kebab-case; prefer `feat/...`, use `fix/...` for clear bug fixes). If already on a feature branch, check whether that branch already has a **MERGED** or **CLOSED** PR (`gh pr view --json state`); if so, plan a **new** branch name from `origin/main` instead of committing more onto the completed-PR branch. Otherwise keep the current feature branch. Never commit on `main`. If the user abandons the plan after a branch was created in this run and the branch has no commits, check out `main` and delete the unused local branch.
+   On a feature branch (dirty or clean+ahead), check `gh pr view --json state` early: if the branch’s PR is **MERGED** or **CLOSED**, the plan must use a **new** branch from `origin/main` (do not push more onto the completed-PR branch).
+3. **Plan** — group related files; draft conventional commit message(s) when dirty; present plan (and the intended feature-branch name if currently on `main`, or the **new** branch name if the current branch’s PR is MERGED/CLOSED); wait for explicit approval. Do **not** create or switch branches until the plan is approved.
+4. **Branch** — after plan approval only: if on `main`, create and check out a feature branch from the approved plan title (kebab-case; prefer `feat/...`, use `fix/...` for clear bug fixes). If already on a feature branch, check whether that branch already has a **MERGED** or **CLOSED** PR (`gh pr view --json state`); if so, cut a **new** branch from `origin/main`, cherry-pick only the unmerged commit(s), and continue on that new branch — never push more onto the completed-PR branch. Otherwise keep the current feature branch. Never commit on `main`. If the user abandons the plan after a branch was created in this run and the branch has no commits, check out `main` and delete the unused local branch.
 5. **Bugbot** — review the work that will land in the PR:
    - Dirty working tree → `Diff: uncommitted changes`
    - Clean tree, branch ahead of `main` → `Diff: branch changes`
@@ -27,7 +28,7 @@ Ship current work: ensure the default base is `main`, auto-create a feature bran
 9. **Push** — `git push origin <branch>` (or `-u origin <branch>` on first push). Never `--force` / `--force-with-lease` for squash.
 10. **Auth** — before calling `gh`, ensure `GH_TOKEN` is set (see **GitHub auth** below).
 11. **PR** — always create or update a PR to `main` (see **Open or update PR** below). Ensure squash is the only allowed merge method (see **Squash-only merge**).
-12. **Output** — commit SHA(s) (if any) and PR URL. After a successful ship, **recommend** invoking `@pr-cleanup` to watch PR/check status until the user merges in the GitHub portal, then switch to `main`, pull, and delete feature branch(es). Do **not** run `@pr-cleanup` automatically as part of this skill.
+12. **Output** — commit SHA(s) (if any) and PR URL. **Recommend** invoking `@pr-cleanup` only after a **successful** PR open/update (a PR URL was reported). If `gh pr create` / PR update fails, report the failure and **do not** recommend `@pr-cleanup`. Do **not** run `@pr-cleanup` automatically as part of this skill.
 
 ## Open or update PR
 
@@ -144,7 +145,8 @@ If neither `GH_TOKEN` nor `GITHUB_PAT` is set, `gh auth status` fails — either
 - Auto-create a `feat/...` or `fix/...` branch from plan titles when on `main` (only after plan approval)
 - Target PRs at `main`; ensure squash is the only enabled merge method (read first; confirm before changing)
 - Create a new PR or update the existing **OPEN** one for the branch; if the branch’s PR is MERGED/CLOSED, open a **new** PR from a new branch (never reuse the completed PR)
-- After a successful ship, recommend invoking `@pr-cleanup` to watch until the user merges in the portal, then clean up; never run cleanup automatically as part of `commit-pr`
+- After a successful PR open/update (URL reported), recommend invoking `@pr-cleanup` to watch until the user merges in the portal, then clean up; if PR create fails, do not recommend `@pr-cleanup`; never run cleanup automatically as part of `commit-pr`
+- On clean+ahead (and dirty) feature branches, run the MERGED/CLOSED gate before Bugbot/push; never push more commits onto a completed-PR branch
 
 ## PR body template
 
@@ -169,7 +171,8 @@ Include breaking changes and related issues when applicable. No AI attribution.
 | On `main` with work to ship | After plan approval: `git checkout -b feat/<slug-from-plans>` (or `fix/...`) then continue |
 | Plan abandoned after unused branch create | `git checkout main` and delete the unused local branch |
 | Clean tree and not ahead of `main` | Stop — nothing to commit or PR |
-| Clean tree but ahead of `main` | Skip commit; Bugbot with `Diff: branch changes`; push; open/update PR |
+| Clean tree but ahead of `main` | Skip commit; still MERGED/CLOSED gate; if completed PR, new branch + cherry-pick; then Bugbot; push; open/update PR |
+| `gh pr create` fails | Report error; do not recommend `@pr-cleanup` |
 | `gh` missing | `brew install gh` or install GitHub CLI |
 | `gh` not authenticated | Map the launcher token: `export GH_TOKEN="${GH_TOKEN:-$GITHUB_PAT}"`; if `GITHUB_PAT` is unset, run `sdlc-build-rpi-pre-reqs` or `gh auth login` |
 | Squash-only API fails | Warn user; still create/update PR; merges to `main` must use squash |
