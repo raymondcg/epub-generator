@@ -20,9 +20,10 @@ Ship current work: ensure the default base is `main`, auto-create a feature bran
    - Dirty working tree → `Diff: uncommitted changes`
    - Clean tree, branch ahead of `main` → `Diff: branch changes`
    Follow the `review-bugbot` skill (Task/`bugbot` subagent when available; otherwise in-place). Present findings in the compact Severity / Location / Finding table.
-6. **Select fixes** — if Bugbot reported **one or more** findings, ask which to fix and wait for an explicit choice (including “none” / skip). If there are **zero** findings (or no diff to review), skip this step and continue.
+6. **Select fixes** — if Bugbot reported **one or more** findings, ask which to fix and wait for an explicit choice (including "none" / skip). If there are **zero** findings (or no diff to review), skip this step and continue.
 7. **Apply fixes** — perform only the selected fixes; leave unselected findings alone. Do not re-run Bugbot unless the user asks. Include these edits in the upcoming commit (and thus the PR). Do not re-approve the commit message unless the user changes it.
 8. **Commit** — only when the tree is dirty (or became dirty from Bugbot fixes). Stage specific files (original plan + Bugbot fix files; never `git add -A` / `git add .`); commit with approved message. Keep feature-branch history as committed — do **not** soft-reset, squash locally, or rewrite history before push. If the tree is clean and the branch is already ahead of `main`, skip commit.
+   - **Attribution check (required after every new commit, before push):** run `git log -1 --format=%B`. If the message contains `Co-authored-by: Cursor` / `cursoragent@cursor.com` / `Made-with: Cursor` / `Generated with Cursor`, strip those trailers with a **local** `git commit --amend` of that just-created, **unpushed** commit only (same tree, message otherwise unchanged). Do not amend commits that are already on the remote. Prefer keeping Cursor Settings → Source Control / Git & PRs → Attribution (Commit + PR) off, and `~/.cursor/cli-config.json` → `attribution.attributeCommitsToAgent` / `attributePRsToAgent` = `false`, so injection does not happen.
 9. **Push** — `git push origin <branch>` (or `-u origin <branch>` on first push). Never `--force` / `--force-with-lease` for squash.
 10. **Auth** — before calling `gh`, ensure `GH_TOKEN` is set (see **GitHub auth** below).
 11. **PR** — always create or update a PR to `main` (see **Open or update PR** below). Ensure squash is the only allowed merge method (see **Squash-only merge**).
@@ -97,7 +98,7 @@ If neither `GH_TOKEN` nor `GITHUB_PAT` is set, `gh auth status` fails — either
 - `--no-verify`, `--no-gpg-sign`, `--force` / `-f` / `--force-with-lease`, `--amend` on pushed commits
 - Soft-reset or locally squash the feature branch to fake a single commit
 - Ask whether to open a PR — always create or update
-- Add AI attribution (`Co-Authored-By`, `Generated with...`)
+- Add AI attribution (`Co-Authored-By`, `Generated with...`, `Made-with: Cursor`) — Cursor may still inject `Co-authored-by: Cursor <cursoragent@cursor.com>` after `git commit`; strip it per the Commit attribution check before push
 - Skip the approval step for the commit/ship plan
 - Create a feature branch before the plan is approved
 - Ask for Bugbot fix selection when there are zero findings
