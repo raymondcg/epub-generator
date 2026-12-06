@@ -1,0 +1,19 @@
+---
+alwaysApply: true
+---
+
+# README API invoke documentation
+
+When adding or changing any HTTP API documented for operators in this project's `readme.md`, update that file in the **same change**.
+
+## Required
+
+1. Document the endpoint with a runnable invoke command (PowerShell `Invoke-RestMethod` preferred; curl acceptable).
+2. Include method, full URL, and required path/query/body parameters with synthesized placeholders.
+3. Do not leave new APIs as method+URL-only lines without an invoke example.
+
+## Scope
+
+- Applies to operator-facing APIs in this repo's README.
+- For compose-published stack APIs on host port 80, also follow epub-runner's `readme-api-docs` rule.
+- Keep `AGENTS.md` Verification in sync when primary operator endpoints change.
