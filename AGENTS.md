@@ -6,8 +6,8 @@
 - Update this file after your task completes (incremental updates only for relevant changes)
 
 ## Last Updated
-- **Date**: 2026-12-05T21:40:00Z
-- **Task**: Title-only chapter headings; chapterSequence/volumeSequence
+- **Date**: 2026-12-06T01:50:00Z
+- **Task**: Log4j monitorInterval + LOGGING_CONFIG mount
 - **Developer**: AI Agent
 
 ## Description
@@ -41,7 +41,7 @@ epub-generator-build/          # root aggregator POM
 
 **Prerequisites:** JDK 25+, Maven 3.9+, Podman (or Docker) for image smoke
 
-**Environment Setup:** Defaults in `epub-generator/src/main/resources/application.yml` (`REDIS_HOST`/`REDIS_PORT`, multipart limits, `epub.report-store.*`). Book JSON must already exist in Redis before generate.
+**Environment Setup:** Defaults in `epub-generator/src/main/resources/application.yml` (`REDIS_HOST`/`REDIS_PORT`, multipart limits, `epub.report-store.*`). Book JSON must already exist in Redis before generate. Compose may mount `log4j2.xml` via `LOGGING_CONFIG` (`monitorInterval=300`).
 
 **Setup Commands:**
 1. **Install / build:** `mvn --batch-mode --errors --fail-at-end --show-version clean install`
