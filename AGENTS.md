@@ -6,8 +6,8 @@
 - Update this file after your task completes (incremental updates only for relevant changes)
 
 ## Last Updated
-- **Date**: 2026-12-06T01:50:00Z
-- **Task**: Log4j monitorInterval + LOGGING_CONFIG mount
+- **Date**: 2026-12-07T00:35:00Z
+- **Task**: Runtime base eclipse-temurin:25-jre
 - **Developer**: AI Agent
 
 ## Description
@@ -17,7 +17,7 @@ Long-lived Spring Boot service that loads book JSON from shared Redis by `bookId
 - Java 25, Maven multi-module
 - Spring Boot 4.2.0 (`spring-boot-starter-web`, `spring-boot-starter-data-redis`, Log4j2)
 - FreeMarker EPUB templates, Jackson, EpubCheck 5.4.0
-- Container: multi-stage Dockerfile (Maven Corretto 25 → Amazon Corretto 25)
+- Container: multi-stage Dockerfile (Maven Corretto 25 → Eclipse Temurin 25 JRE)
 
 ## Project structure
 ```
