@@ -19,7 +19,7 @@ RUN --mount=type=cache,target=/root/.m2/repository mvn $MAVEN_CLI_OPTS clean ins
 ### prod ###
 ############
 
-FROM amazoncorretto:25
+FROM eclipse-temurin:25-jre
 WORKDIR /app
 EXPOSE 8080
 COPY --from=build /app/epub-generator/target/epub-generator-exec.jar /app/epub-generator.jar
