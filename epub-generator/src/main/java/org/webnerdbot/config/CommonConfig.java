@@ -2,11 +2,11 @@ package org.webnerdbot.config;
 
 import java.util.Locale;
 
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.data.redis.connection.RedisConnectionFactory;
-import org.springframework.data.redis.core.StringRedisTemplate;
+import org.webnerdbot.book.SnapshotPayloadSource;
 import org.webnerdbot.generator.CustomReportStore;
 import org.webnerdbot.generator.GeneratorService;
 import org.webnerdbot.generator.util.FileHelper;
@@ -29,8 +29,9 @@ public class CommonConfig {
     }
 
     @Bean
-    public StringRedisTemplate stringRedisTemplate( RedisConnectionFactory connectionFactory ) {
-        return new StringRedisTemplate( connectionFactory );
+    @ConditionalOnMissingBean(SnapshotPayloadSource.class)
+    public SnapshotPayloadSource snapshotPayloadSource() {
+        return snapshotKey -> null;
     }
 
     @Bean

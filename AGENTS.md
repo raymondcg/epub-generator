@@ -6,16 +6,16 @@
 - Update this file after your task completes (incremental updates only for relevant changes)
 
 ## Last Updated
-- **Date**: 2026-12-07T00:35:00Z
-- **Task**: Runtime base eclipse-temurin:25-jre
+- **Date**: 2026-12-08T04:30:00Z
+- **Task**: Phase 8 schema pin, Redis removed
 - **Developer**: AI Agent
 
 ## Description
-Long-lived Spring Boot service that loads book JSON from shared Redis by `bookId` (`book:temp:{id}` then `book:{id}`), accepts a cover image multipart, builds and EpubCheck-validates a single EPUB in memory, and exposes the latest validation report per book id (LRU + TTL). FreeMarker renders **chapter title only** (anchors `chapter_{volume}_{sequence}`). POST `/api/v1/epub` returns EPUB bytes with `X-EpubCheck-*` headers. Canonical persistence and volume splitting belong to callers (orchestrator).
+Long-lived Spring Boot service that loads a generate snapshot from Postgres by `bookId` (`generate_snapshots.snapshot_key`), accepts a cover image multipart, builds and EpubCheck-validates a single EPUB in memory, and exposes the latest validation report per book id (LRU + TTL). Missing snapshots, including `__v` / `__gen` / `__vN_pK`, are 404 with no canonical-book fallback. FreeMarker renders **chapter title only** (anchors `chapter_{volume}_{sequence}`). POST `/api/v1/epub` returns EPUB bytes with `X-EpubCheck-*` headers. Canonical persistence and volume splitting belong to callers (orchestrator).
 
 ## Technology Stack
 - Java 25, Maven multi-module
-- Spring Boot 4.2.0 (`spring-boot-starter-web`, `spring-boot-starter-data-redis`, Log4j2)
+- Spring Boot 4.2.0 (`spring-boot-starter-web`, Spring Data JPA, PostgreSQL, Log4j2)
 - FreeMarker EPUB templates, Jackson, EpubCheck 5.4.0
 - Container: multi-stage Dockerfile (Maven Corretto 25 → Eclipse Temurin 25 JRE)
 
@@ -25,11 +25,11 @@ epub-generator-build/          # root aggregator POM
   epub-generator-bom/          # dependency/plugin BOM (exec classifier fat JAR)
   epub-generator/              # Spring Boot app module
     src/main/java/.../web/     # REST controllers + exception advice
-    src/main/java/.../book/    # Redis book reader
+    src/main/java/.../book/    # generate snapshot reader
     src/main/java/.../generator/  # in-memory generate + report store
-    src/main/resources/application.yml  # Redis + multipart limits + report-store cap
+    src/main/resources/application.yml  # Postgres + multipart limits + report-store cap
     src/main/resources/templates/ # FreeMarker EPUB templates
-  scripts/                     # container smoke test (starts Redis + seeds book)
+  scripts/                     # container smoke test
   .github/workflows/           # Docker Hub build/push + smoke
 ```
 
@@ -41,7 +41,7 @@ epub-generator-build/          # root aggregator POM
 
 **Prerequisites:** JDK 25+, Maven 3.9+, Podman (or Docker) for image smoke
 
-**Environment Setup:** Defaults in `epub-generator/src/main/resources/application.yml` (`REDIS_HOST`/`REDIS_PORT`, multipart limits, `epub.report-store.*`). Book JSON must already exist in Redis before generate. Compose may mount `log4j2.xml` via `LOGGING_CONFIG` (`monitorInterval=300`).
+**Environment Setup:** Defaults in `epub-generator/src/main/resources/application.yml` (`DB_HOST`/`DB_PORT`/`DB_NAME`/`DB_USERNAME`/`DB_PASSWORD`, `EPUB_STACK_SCHEMA_VERSION` must be `1.1.0`, multipart limits, `epub.report-store.*`). The orchestrator must have written `generate_snapshots` for the requested id. Compose may mount `log4j2.xml` via `LOGGING_CONFIG` (`monitorInterval=300`). Compose heap is `-Xmx512m` with container limit `768m`. There is no Redis.
 
 **Setup Commands:**
 1. **Install / build:** `mvn --batch-mode --errors --fail-at-end --show-version clean install`
@@ -57,7 +57,7 @@ epub-generator-build/          # root aggregator POM
 
 **Common Issues:**
 - Use `epub-generator-exec.jar` (classifier `exec`), not the thin jar
-- Multipart `bookId` + cover (JPEG/PNG) required; missing Redis book → 404
+- Multipart `bookId` + cover (JPEG/PNG) required; missing generate snapshot → 404
 - Oversized uploads return HTTP 413; raise multipart limits in `application.yml` if needed
 
 ## Development workflow

@@ -1,14 +1,33 @@
 spring:
   main:
     banner-mode: off
-  data:
-    redis:
-      host: ${REDIS_HOST:localhost}
-      port: ${REDIS_PORT:6379}
+  datasource:
+    url: jdbc:postgresql://${app.postgres.host}:${app.postgres.port}/${app.postgres.name}
+    username: ${app.postgres.username}
+    password: ${app.postgres.password}
+  jpa:
+    hibernate:
+      ddl-auto: none
+    open-in-view: false
+    show-sql: false
+  liquibase:
+    enabled: false
   servlet:
     multipart:
       max-file-size: 50MB
       max-request-size: 55MB
+
+# Required. Blank values fail startup (see PostgresEnvironmentPostProcessor and StackSchemaEnvironmentPostProcessor).
+# No passwords in this file.
+app:
+  stack:
+    schema-version: ${EPUB_STACK_SCHEMA_VERSION:}
+  postgres:
+    host: ${DB_HOST:}
+    port: ${DB_PORT:5432}
+    name: ${DB_NAME:epub}
+    username: ${DB_USERNAME:}
+    password: ${DB_PASSWORD:}
 
 epub:
   report-store:

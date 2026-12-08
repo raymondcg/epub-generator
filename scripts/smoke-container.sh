@@ -3,7 +3,9 @@ set -euo pipefail
 
 IMAGE_TAG="${1:-epub-generator:smoke}"
 CONTAINER_NAME="epub-generator-smoke-$$"
-REDIS_NAME="epub-generator-smoke-redis-$$"
+NETWORK_NAME="epub-generator-smoke-$$"
+POSTGRES_NAME="epub-generator-postgres-$$"
+SMOKE_DB_PASSWORD="SYNTHESIZED-smoke-db"
 HOST_PORT="${SMOKE_HOST_PORT:-18080}"
 BASE_URL="http://127.0.0.1:${HOST_PORT}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -24,26 +26,67 @@ fi
 
 cleanup() {
   "${RUNTIME[@]}" rm -f "${CONTAINER_NAME}" >/dev/null 2>&1 || true
-  "${RUNTIME[@]}" rm -f "${REDIS_NAME}" >/dev/null 2>&1 || true
-  rm -f "${EPUB_OUT}" "${REPORT_OUT}"
+  "${RUNTIME[@]}" rm -f "${POSTGRES_NAME}" >/dev/null 2>&1 || true
+  "${RUNTIME[@]}" network rm "${NETWORK_NAME}" >/dev/null 2>&1 || true
+  rm -f "${EPUB_OUT}" "${REPORT_OUT}" "${SQL_FILE:-}"
 }
 trap cleanup EXIT
 
 BOOK_ID="$(python -c 'import json,sys; print(json.load(open(sys.argv[1]))["id"])' "${BOOK_JSON}")"
+SQL_FILE="$(mktemp)"
 
-echo "Starting redis as ${REDIS_NAME}"
-"${RUNTIME[@]}" run -d --name "${REDIS_NAME}" redis:7-alpine >/dev/null
+echo "Creating network ${NETWORK_NAME}"
+"${RUNTIME[@]}" network create "${NETWORK_NAME}" >/dev/null
 
-echo "Seeding book ${BOOK_ID} into Redis"
-# Compact JSON into one line for redis-cli
-BOOK_PAYLOAD="$(python -c 'import json,sys; print(json.dumps(json.load(open(sys.argv[1])),separators=(",",":")))' "${BOOK_JSON}")"
-"${RUNTIME[@]}" exec -i "${REDIS_NAME}" redis-cli -x SET "book:${BOOK_ID}" <<<"${BOOK_PAYLOAD}" >/dev/null
+echo "Starting postgres as ${POSTGRES_NAME}"
+"${RUNTIME[@]}" run -d --name "${POSTGRES_NAME}" --network "${NETWORK_NAME}" \
+  -e POSTGRES_USER=epub \
+  -e POSTGRES_PASSWORD="${SMOKE_DB_PASSWORD}" \
+  -e POSTGRES_DB=epub \
+  postgres:16-alpine >/dev/null
 
-REDIS_IP="$("${RUNTIME[@]}" inspect -f '{{range.NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "${REDIS_NAME}")"
+echo "Waiting for postgres..."
+pg_ready=0
+for _ in $(seq 1 30); do
+  if "${RUNTIME[@]}" exec "${POSTGRES_NAME}" pg_isready -U epub -d epub >/dev/null 2>&1; then
+    pg_ready=1
+    break
+  fi
+  sleep 2
+done
+if [[ "${pg_ready}" != "1" ]]; then
+  echo "Postgres did not become ready in time" >&2
+  "${RUNTIME[@]}" logs "${POSTGRES_NAME}" >&2 || true
+  exit 1
+fi
+
+python - "${BOOK_JSON}" "${BOOK_ID}" "${SQL_FILE}" <<'PY'
+import json, sys
+src, book_id, dest = sys.argv[1:]
+payload = json.dumps(json.load(open(src)), separators=(",", ":")).replace("'", "''")
+book = book_id.replace("'", "''")
+sql = (
+    "CREATE TABLE generate_snapshots ("
+    "id bigserial PRIMARY KEY, book_id text NOT NULL, snapshot_key text NOT NULL UNIQUE, "
+    "payload jsonb NOT NULL DEFAULT '{}'::jsonb, expires_at timestamptz, "
+    "created_at timestamptz NOT NULL DEFAULT now());\n"
+    f"INSERT INTO generate_snapshots (book_id, snapshot_key, payload) "
+    f"VALUES ('{book}', '{book}', '{payload}'::jsonb);\n"
+)
+open(dest, "w", encoding="utf-8", newline="\n").write(sql)
+PY
+
+echo "Seeding snapshot ${BOOK_ID}"
+"${RUNTIME[@]}" exec -i "${POSTGRES_NAME}" psql -U epub -d epub <"${SQL_FILE}"
 
 echo "Starting ${IMAGE_TAG} as ${CONTAINER_NAME} on port ${HOST_PORT}"
-"${RUNTIME[@]}" run -d --name "${CONTAINER_NAME}" -p "${HOST_PORT}:8080" \
-  -e "REDIS_HOST=${REDIS_IP}" -e "REDIS_PORT=6379" \
+"${RUNTIME[@]}" run -d --name "${CONTAINER_NAME}" --network "${NETWORK_NAME}" -p "${HOST_PORT}:8080" \
+  -e DB_HOST="${POSTGRES_NAME}" \
+  -e DB_PORT=5432 \
+  -e DB_NAME=epub \
+  -e DB_USERNAME=epub \
+  -e DB_PASSWORD="${SMOKE_DB_PASSWORD}" \
+  -e EPUB_STACK_SCHEMA_VERSION=1.1.0 \
   "${IMAGE_TAG}" >/dev/null
 
 echo "Waiting for service..."
