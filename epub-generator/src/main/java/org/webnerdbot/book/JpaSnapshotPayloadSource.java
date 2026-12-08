@@ -3,12 +3,15 @@ package org.webnerdbot.book;
 import java.util.List;
 import java.util.Objects;
 
+import org.springframework.transaction.annotation.Transactional;
+
 import jakarta.persistence.EntityManager;
 
 /**
  * Reads {@code generate_snapshots.payload} by {@code snapshot_key}. Does not read canonical books or chapter rows.
- * Registered from {@link org.webnerdbot.config.SnapshotPayloadAutoConfiguration} so {@code @ConditionalOnBean(DataSource)}
- * is evaluated after JDBC autoconfiguration (component {@code @Service} conditions run too early).
+ * Registered from {@link org.webnerdbot.config.SnapshotPayloadAutoConfiguration} so
+ * {@code @ConditionalOnBean(DataSource)} is evaluated after JDBC autoconfiguration (component {@code @Service}
+ * conditions run too early).
  */
 public class JpaSnapshotPayloadSource implements SnapshotPayloadSource {
 
@@ -23,6 +26,7 @@ public class JpaSnapshotPayloadSource implements SnapshotPayloadSource {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public String findPayload( String snapshotKey ) {
         if ( snapshotKey == null || snapshotKey.isBlank() ) {
             return null;
