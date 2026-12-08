@@ -1,23 +1,29 @@
 package org.webnerdbot.book;
 
 import java.util.List;
+import java.util.Objects;
 
-import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
-import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import jakarta.persistence.EntityManager;
-import jakarta.persistence.PersistenceContext;
 
 /**
  * Reads {@code generate_snapshots.payload} by {@code snapshot_key}. Does not read canonical books or chapter rows.
+ * Registered from {@link org.webnerdbot.config.SnapshotPayloadAutoConfiguration} so
+ * {@code @ConditionalOnBean(DataSource)} is evaluated after JDBC autoconfiguration (component {@code @Service}
+ * conditions run too early).
  */
-@Service
-@ConditionalOnBean(javax.sql.DataSource.class)
 public class JpaSnapshotPayloadSource implements SnapshotPayloadSource {
 
-    @PersistenceContext
-    private EntityManager entityManager;
+    private final EntityManager entityManager;
+
+    /**
+     * @param entityManager
+     *            JPA entity manager for the shared Postgres catalog
+     */
+    public JpaSnapshotPayloadSource( EntityManager entityManager ) {
+        this.entityManager = Objects.requireNonNull( entityManager, "entityManager" );
+    }
 
     @Override
     @Transactional(readOnly = true)

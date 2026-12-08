@@ -77,7 +77,8 @@ open(dest, "w", encoding="utf-8", newline="\n").write(sql)
 PY
 
 echo "Seeding snapshot ${BOOK_ID}"
-"${RUNTIME[@]}" exec -i "${POSTGRES_NAME}" psql -U epub -d epub <"${SQL_FILE}"
+"${RUNTIME[@]}" exec -i "${POSTGRES_NAME}" psql -v ON_ERROR_STOP=1 -U epub -d epub <"${SQL_FILE}"
+
 
 echo "Starting ${IMAGE_TAG} as ${CONTAINER_NAME} on port ${HOST_PORT}"
 "${RUNTIME[@]}" run -d --name "${CONTAINER_NAME}" --network "${NETWORK_NAME}" -p "${HOST_PORT}:8080" \
