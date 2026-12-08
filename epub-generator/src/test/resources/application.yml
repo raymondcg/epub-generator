@@ -1,0 +1,23 @@
+# Surefire does not open Postgres. Missing snapshots resolve through the empty source.
+# Schema version matches this build.
+app:
+  stack:
+    schema-version: "1.1.0"
+  postgres:
+    host: synthesized-db-host
+    port: 5432
+    name: epub
+    username: synthesized
+    password: synthesized
+
+spring:
+  liquibase:
+    enabled: false
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration
+      - org.springframework.boot.jdbc.autoconfigure.JndiDataSourceAutoConfiguration
+      - org.springframework.boot.jdbc.autoconfigure.XADataSourceAutoConfiguration
+      - org.springframework.boot.liquibase.autoconfigure.LiquibaseAutoConfiguration
+      - org.springframework.boot.hibernate.autoconfigure.HibernateJpaAutoConfiguration
+      - org.springframework.boot.data.jpa.autoconfigure.DataJpaRepositoriesAutoConfiguration

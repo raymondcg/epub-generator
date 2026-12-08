@@ -1,74 +1,52 @@
 package org.webnerdbot.book;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.Mockito.when;
+import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.Optional;
 
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.data.redis.core.StringRedisTemplate;
-import org.springframework.data.redis.core.ValueOperations;
 import org.webnerdbot.model.Book;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 
-@ExtendWith(MockitoExtension.class)
 class BookCacheReaderTest {
 
-    @Mock
-    private StringRedisTemplate redisTemplate;
-
-    @Mock
-    private ValueOperations<String, String> valueOperations;
-
-    private BookCacheReader reader;
     private final ObjectMapper objectMapper = new ObjectMapper().findAndRegisterModules();
 
-    @BeforeEach
-    void setUp() {
-        when( redisTemplate.opsForValue() ).thenReturn( valueOperations );
-        reader = new BookCacheReader( redisTemplate, objectMapper );
+    @Test
+    void should_returnEmpty_when_tempStyleSnapshotMissing() {
+        BookCacheReader reader = reader( key -> null );
+
+        assertThat( reader.findById( "ancientgodlymonarch__gen" ) ).isEmpty();
+        assertThat( reader.findById( "ancientgodlymonarch__v1" ) ).isEmpty();
+        assertThat( reader.findById( "ancientgodlymonarch__v2_p3" ) ).isEmpty();
+        assertThat( BookCacheReader.isTempStyleId( "ancientgodlymonarch__v2_p3" ) ).isTrue();
+        assertThat( BookCacheReader.isTempStyleId( "ancientgodlymonarch__gen" ) ).isTrue();
+        assertThat( BookCacheReader.isTempStyleId( "ancientgodlymonarch" ) ).isFalse();
     }
 
     @Test
-    void tempStyleIdDoesNotFallBackToCanonical() {
-        String tempId = "ancientgodlymonarch__gen";
-        when( valueOperations.get( "book:temp:" + tempId ) ).thenReturn( null );
+    void should_returnSnapshot_when_payloadPresent() throws Exception {
+        Book sample = new Book();
+        sample.setId( "ancientgodlymonarch__v1" );
+        sample.setTitle( "SYNTHESIZED" );
+        String json = objectMapper.writeValueAsString( sample );
+        BookCacheReader reader = reader( key -> key.equals( sample.getId() ) ? json : null );
 
-        assertTrue( reader.findById( tempId ).isEmpty() );
+        Optional<Book> found = reader.findById( sample.getId() );
+
+        assertThat( found ).isPresent();
+        assertThat( found.orElseThrow().getId() ).isEqualTo( sample.getId() );
     }
 
     @Test
-    void prefersTempOverCanonical() throws Exception {
-        String id = "ancientgodlymonarch__v1";
-        when( valueOperations.get( "book:temp:" + id ) )
-                .thenReturn( objectMapper.writeValueAsString( sampleBook( id ) ) );
+    void should_returnEmpty_when_plainIdHasNoSnapshot() {
+        BookCacheReader reader = reader( key -> null );
 
-        Optional<Book> found = reader.findById( id );
-        assertTrue( found.isPresent() );
-        assertEquals( id, found.get().getId() );
+        assertThat( reader.findById( "ancientgodlymonarch" ) ).isEmpty();
     }
 
-    @Test
-    void canonicalIdFallsBackWhenTempMissing() throws Exception {
-        String id = "ancientgodlymonarch";
-        when( valueOperations.get( "book:temp:" + id ) ).thenReturn( null );
-        when( valueOperations.get( "book:" + id ) ).thenReturn( objectMapper.writeValueAsString( sampleBook( id ) ) );
-
-        Optional<Book> found = reader.findById( id );
-        assertTrue( found.isPresent() );
-        assertEquals( id, found.get().getId() );
-    }
-
-    private static Book sampleBook( String id ) {
-        Book book = new Book();
-        book.setId( id );
-        book.setTitle( "Sample" );
-        return book;
+    private BookCacheReader reader( SnapshotPayloadSource source ) {
+        return new BookCacheReader( source, objectMapper );
     }
 }

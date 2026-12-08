@@ -1,0 +1,3 @@
+org.springframework.boot.EnvironmentPostProcessor=\
+org.webnerdbot.config.PostgresEnvironmentPostProcessor,\
+org.webnerdbot.config.StackSchemaEnvironmentPostProcessor

@@ -1,0 +1,47 @@
+---
+alwaysApply: true
+---
+
+# JVM memory limits and heap/GC logging
+
+Containerized Java services must bound the heap and send GC and heap logs to stdout so a small host can run more than one JVM.
+
+- Set `-Xms` and `-Xmx` with `JAVA_TOOL_OPTIONS`. The JVM reads that variable before the image `CMD`, so the image entrypoint stays `java -jar`.
+- Set `mem_limit` and `deploy.resources.limits.memory` to the **same** value. That value must be larger than `-Xmx` so metaspace, thread stacks, code cache, and direct buffers fit. Use about 256MB of headroom when `-Xmx` is 384m or more, and about 128MB on a smaller heap.
+- Do not give every service the same 1GiB heap. Size each heap for the host. A 4GB board that also runs Postgres cannot afford 1GiB times the number of JVMs.
+- Log GC and heap occupancy to stdout only:
+
+  `-Xlog:gc*,gc+heap=info:stdout:time,level,tags`
+
+- Exit on out-of-memory so the container runtime can restart the process: `-XX:+ExitOnOutOfMemoryError`.
+- Do not write heap dumps or GC logs to the container filesystem.
+- Document the heap, the container limit, and why that pair was chosen next to the compose service.
+
+Example for a 512m heap and a 768m container limit:
+
+```text
+JAVA_TOOL_OPTIONS=-XX:+ExitOnOutOfMemoryError -Xms128m -Xmx512m -Xlog:gc*,gc+heap=info:stdout:time,level,tags
+```
+
+```yaml
+mem_limit: 768m
+deploy:
+  resources:
+    limits:
+      memory: 768m
+```
+
+## EPUB stack budget (4GB Pi, Postgres, no Redis)
+
+Ceilings, not reservations. pgAdmin is compose profile `admin` and is outside the idle budget.
+
+| Service | -Xms | -Xmx | Container limit | Why |
+| --- | --- | --- | --- | --- |
+| epub-orchestrator | 128m | 512m | 768m | Generate windows, cleanup, HTTP clients |
+| epub-crawler | 64m | 384m | 576m | One chapter body at a time |
+| epub-generator | 128m | 512m | 768m | EPUB bytes and EpubCheck stay on the heap |
+| html-caller | 64m | 256m | 384m | One HTML response |
+| postgres | — | `shared_buffers=64MB` | 512m | Leave RAM for the JVMs |
+| gateway | — | — | 64m | nginx |
+
+Those ceilings sum to 3072m and leave about 1GB for the OS and page cache.

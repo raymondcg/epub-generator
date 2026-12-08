@@ -1,11 +1,11 @@
 # REQUIREMENTS — epub-generator
 
-**Version:** 1.3.0  
-**Last verified against codebase:** 2026-12-06
+**Version:** 1.5.0  
+**Last verified against codebase:** 2026-12-08
 
 ## BLUF
 
-Generator builds one EPUB per request from Redis book JSON + caller-supplied cover bytes. It does not mount bookdb and does not persist canonical books. Volume splitting and chapter cleanup belong to the orchestrator.
+Generator builds one EPUB per request from a Postgres `generate_snapshots` row plus caller-supplied cover bytes. It does not mount bookdb, does not read `books` or `chapters`, and does not use Redis. Startup requires `EPUB_STACK_SCHEMA_VERSION=1.1.0`. Volume splitting and chapter cleanup belong to the orchestrator. A missing snapshot is 404, including temp-style ids (`__v`, `__gen`, `__vN_pK`) with no canonical-book fallback.
 
 ## Generate API
 
@@ -13,12 +13,12 @@ Generator builds one EPUB per request from Redis book JSON + caller-supplied cov
 
 | Part | Required | Notes |
 |------|----------|-------|
-| `bookId` | yes | Lookup `book:temp:{id}` then `book:{id}` |
+| `bookId` | yes | `generate_snapshots.snapshot_key`. Missing snapshot → 404. |
 | `cover` | yes | JPEG/PNG bytes |
 
 - **200:** `application/epub+zip` + `X-EpubCheck-*` headers  
 - **400:** missing parts / bad cover  
-- **404:** book id not in Redis  
+- **404:** generate snapshot not found  
 - **413:** multipart too large  
 
 ## Chapter rendering
@@ -27,9 +27,11 @@ Generator builds one EPUB per request from Redis book JSON + caller-supplied cov
 - Anchors: `chapter_${volumeSequence}_${chapterSequence}` (defaults `1` / `0` when missing).
 - JSON: `chapterSequence` with `@JsonAlias("chapterNumber")`; `volumeSequence`, `update`, `contentHash` accepted on chapter objects.
 
-## Redis
+## Persistence
 
-- Read-only for book JSON.
+- Read-only `SELECT` of `generate_snapshots.payload` by `snapshot_key`.
+- Datasource from `DB_*`. `ddl-auto` is `none`. Liquibase is disabled.
+- `EPUB_STACK_SCHEMA_VERSION` must be `1.1.0` or the process refuses to start.
 - Reports remain in-memory (`epub.report-store`).
 
 ## Logging
@@ -38,6 +40,8 @@ Jar ships `log4j2.xml` with `monitorInterval="300"`. Compose may override via `L
 
 ## Appendix B — history
 
+- **1.5.0 (2026-12-08):** `EPUB_STACK_SCHEMA_VERSION=1.1.0` refuses startup on a mismatch.
+- **1.4.0 (2026-12-08):** Load the generate snapshot from Postgres by id. Temp-style ids fail closed when the snapshot is missing. Redis book reads removed.
 - **1.3.0 (2026-12-06):** Log4j `monitorInterval=300` + compose `LOGGING_CONFIG` config mount.
 - **1.2.0 (2026-12-05):** Title-only FreeMarker headings; anchors use volume+chapter sequence; chapter model renamed from `chapterNumber`.
 - **1.1.0 (2026-12-05):** Replaced multipart `book` JSON with `bookId` + Redis load; cover remains API parameter.

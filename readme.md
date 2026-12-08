@@ -1,6 +1,6 @@
 # EPUB Generator
 
-Spring Boot HTTP service that builds a single EPUB in memory from a Redis-backed book id and a cover image multipart, validates it with EpubCheck, and keeps the latest validation report per book id. Canonical book persistence belongs to callers (orchestrator); this service **reads** Redis for book JSON.
+Spring Boot HTTP service that builds a single EPUB in memory from a Postgres generate snapshot id and a cover image multipart, validates it with EpubCheck, and keeps the latest validation report per book id. Canonical book persistence belongs to the orchestrator; this service **reads** `generate_snapshots` by `snapshot_key` and does not fall back to a canonical book.
 
 ## Build
 
@@ -25,11 +25,17 @@ Listens on port `8080`. Logs go to the console.
 Defaults live in `epub-generator/src/main/resources/application.yml`:
 
 ```yaml
+app:
+  stack:
+    schema-version: ${EPUB_STACK_SCHEMA_VERSION:}   # must be 1.1.0
+  postgres:
+    host: ${DB_HOST:}
+    port: ${DB_PORT:5432}
+    name: ${DB_NAME:epub}
+    username: ${DB_USERNAME:}
+    password: ${DB_PASSWORD:}
+
 spring:
-  data:
-    redis:
-      host: ${REDIS_HOST:localhost}
-      port: ${REDIS_PORT:6379}
   servlet:
     multipart:
       max-file-size: 50MB      # max size per multipart part (cover)
@@ -40,7 +46,7 @@ epub:
     max-entries: 100           # in-memory EpubCheck reports; oldest evicted when exceeded
 ```
 
-Override via Spring external config or env (e.g. `REDIS_HOST`, `REDIS_PORT`, `SPRING_SERVLET_MULTIPART_MAX_FILE_SIZE`, `EPUB_REPORT_STORE_MAX_ENTRIES`).
+Override via Spring external config or env (e.g. `DB_HOST`, `DB_USERNAME`, `DB_PASSWORD`, `EPUB_STACK_SCHEMA_VERSION`, `SPRING_SERVLET_MULTIPART_MAX_FILE_SIZE`, `EPUB_REPORT_STORE_MAX_ENTRIES`). Blank database settings or a schema version other than `1.1.0` refuse startup. There is no Redis.
 
 ## Run (Podman)
 
@@ -68,12 +74,12 @@ Generate one EPUB. Multipart form:
 
 | Part | Content type | Description |
 |------|--------------|-------------|
-| `bookId` | text | Book id already present in Redis (`book:temp:{id}` preferred, else `book:{id}`) |
+| `bookId` | text | `generate_snapshots.snapshot_key` written by the orchestrator (`{id}__gen`, `{id}__vN`, or `{id}__vN_pK`) |
 | `cover` | `image/jpeg` or `image/png` | Cover image bytes |
 
 **Success:** `200` with body `application/epub+zip` and `Content-Disposition: attachment; filename="<normalized-title>.epub"`. Also stores/replaces the EpubCheck report for `book.id`.
 
-**Errors:** `400` for missing parts or unsupported cover type; `404` if book id is missing from Redis; `413` if upload exceeds configured max sizes; `500` for unexpected generation failures.
+**Errors:** `400` for missing parts or unsupported cover type; `404` if the generate snapshot is missing (`Generate snapshot not found`); `413` if upload exceeds configured max sizes; `500` for unexpected generation failures.
 
 ```bash
 curl -sS -o out.epub -w "%{http_code}\n" \
