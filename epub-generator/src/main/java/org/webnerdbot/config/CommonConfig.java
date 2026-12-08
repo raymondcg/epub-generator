@@ -2,11 +2,9 @@ package org.webnerdbot.config;
 
 import java.util.Locale;
 
-import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.webnerdbot.book.SnapshotPayloadSource;
 import org.webnerdbot.generator.CustomReportStore;
 import org.webnerdbot.generator.GeneratorService;
 import org.webnerdbot.generator.util.FileHelper;
@@ -26,12 +24,6 @@ public class CommonConfig {
         ObjectMapper mapper = new ObjectMapper();
         mapper.registerModule( new JavaTimeModule() );
         return mapper;
-    }
-
-    @Bean
-    @ConditionalOnMissingBean(SnapshotPayloadSource.class)
-    public SnapshotPayloadSource snapshotPayloadSource() {
-        return snapshotKey -> null;
     }
 
     @Bean

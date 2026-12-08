@@ -5,6 +5,7 @@ import javax.sql.DataSource;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.hibernate.autoconfigure.HibernateJpaAutoConfiguration;
 import org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration;
 import org.springframework.context.annotation.Bean;
@@ -15,11 +16,10 @@ import org.webnerdbot.book.SnapshotPayloadSource;
 import jakarta.persistence.EntityManager;
 
 /**
- * Wires the Postgres snapshot reader after DataSource/JPA autoconfiguration so the bean is not skipped.
+ * Single {@link SnapshotPayloadSource}: Postgres when JDBC is present, otherwise empty (Surefire excludes DataSource).
  */
 @AutoConfiguration(after = {DataSourceAutoConfiguration.class, HibernateJpaAutoConfiguration.class})
 @ConditionalOnClass(EntityManager.class)
-@ConditionalOnBean(DataSource.class)
 public class SnapshotPayloadAutoConfiguration {
 
     /**
@@ -28,13 +28,22 @@ public class SnapshotPayloadAutoConfiguration {
      * @return snapshot payload source backed by {@code generate_snapshots}
      */
     @Bean
+    @ConditionalOnBean(DataSource.class)
     public SnapshotPayloadSource jpaSnapshotPayloadSource( EntityManager entityManager ) {
-        JpaSnapshotPayloadSource source = new JpaSnapshotPayloadSource( entityManager );
-        return new TransactionalSnapshotPayloadSource( source );
+        return new TransactionalSnapshotPayloadSource( new JpaSnapshotPayloadSource( entityManager ) );
     }
 
     /**
-     * Applies {@code @Transactional(readOnly=true)} around native reads when the source is not a Spring proxy.
+     * @return empty source used when JDBC autoconfiguration is excluded
+     */
+    @Bean
+    @ConditionalOnMissingBean(DataSource.class)
+    public SnapshotPayloadSource emptySnapshotPayloadSource() {
+        return snapshotKey -> null;
+    }
+
+    /**
+     * Applies {@code @Transactional(readOnly=true)} around native reads.
      */
     static final class TransactionalSnapshotPayloadSource implements SnapshotPayloadSource {
 
