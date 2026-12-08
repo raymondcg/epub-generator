@@ -1,9 +1,9 @@
 ---
-name: pr-cleanup
+name: commit-cleanup
 description: Watch OPEN feature-branch PRs and checks (read-only) until all checks pass and the user merges them in the GitHub web portal, then switch to main, pull, and delete local/remote feature branches. Print the status table early and refresh it as each repo updates. Use when the user asks to watch ship PRs, clean up after merge, switch back to main, or delete feature branches.
 ---
 
-# PR cleanup
+# Commit cleanup
 
 Watch associated PRs and Actions (read-only) until **all checks pass** (or there are no Actions) and the **user** has merged them in the GitHub web portal, then sync `main` and delete feature branches locally and on the remote. Print the status table **early** and keep it live as each repo updates. Do **not** run this as part of `commit` unless the user separately invokes this skill.
 
@@ -11,7 +11,7 @@ This skill never merges, approves, or closes PRs — viewing and polling only.
 
 ## Sequence
 
-1. **Auth** — before calling `gh`, ensure `GH_TOKEN` is set (see **GitHub auth** below).
+1. **Auth** — before calling `gh`, use keyring/`gh auth` + SSH git (see **GitHub auth** below). Do **not** map `GITHUB_PAT` into `GH_TOKEN`.
 2. **Scope** — for each git repo in the workspace (or those the user named): default candidate = the **current branch** if it is not `main`. Do **not** auto-include every local `feat/*` `fix/*` `chore/*` `docs/*` branch. Include additional matching locals only when the user names them or asks to clean all merged locals. Do **not** filter with `git branch --merged origin/main` (squash merges leave tips that are not ancestors of `main`).
 3. **Look up PRs (read-only)** — for each candidate, find the associated PR via `gh pr view` / `gh pr list --head` (OPEN, MERGED, or CLOSED). Never change PR state.
 4. **Working tree** — if the working tree is dirty, STOP that repo (do not discard uncommitted work). Do this **before** the watch loop. Repo-level STOP also applies later if `main` sync fails.
@@ -89,23 +89,24 @@ Delete only when the row is **ready**:
 
 ## GitHub auth
 
-Same mapping as `commit`. The `gh` CLI reads **GH_TOKEN**, but secure-app-launcher injects the PAT as **GITHUB_PAT**. Map it before running any `gh` command.
+Same as `commit`: **SSH for git**, **keyring OAuth for `gh` API**. Do **not** map `GITHUB_PAT` into `GH_TOKEN`.
 
 macOS/Linux (zsh/bash):
 
 ```bash
-export GH_TOKEN="${GH_TOKEN:-$GITHUB_PAT}"
+unset GH_TOKEN GITHUB_PAT
 gh auth status
 ```
 
 Windows (PowerShell):
 
 ```powershell
-$env:GH_TOKEN = if ($env:GH_TOKEN) { $env:GH_TOKEN } else { $env:GITHUB_PAT }
+Remove-Item Env:GH_TOKEN -ErrorAction SilentlyContinue
+Remove-Item Env:GITHUB_PAT -ErrorAction SilentlyContinue
 gh auth status
 ```
 
-If neither `GH_TOKEN` nor `GITHUB_PAT` is set, `gh auth status` fails — either authenticate interactively (`gh auth login`) or relaunch Cursor via secure-app-launcher with `GITHUB_PAT` in the vault.
+If unauthenticated, `gh auth login -h github.com -p ssh -w`. Keep ansible `GITHUB_PAT` for Pi container git only.
 
 ## Hard rules
 
@@ -157,6 +158,6 @@ If neither `GH_TOKEN` nor `GITHUB_PAT` is set, `gh auth status` fails — either
 | `git pull --ff-only` fails | STOP — resolve divergence on `main` before deleting branches |
 | `git branch -d` fails after MERGED gate | Use `git branch -D` (squash-merge); do not ask again |
 | Watch timeout with non-empty wait set | STOP — leave last table; do not delete wait-set branches |
-| `gh` not authenticated | Map launcher token: `export GH_TOKEN="${GH_TOKEN:-$GITHUB_PAT}"`; else `gh auth login` |
+| `gh` not authenticated | Unset `GH_TOKEN`/`GITHUB_PAT`, then `gh auth login -h github.com -p ssh -w` |
 | Remote branch already gone | Skip remote delete; still delete local if present |
 | No candidate feature branches | Report nothing to clean; leave repo on `main` after sync if already there |
