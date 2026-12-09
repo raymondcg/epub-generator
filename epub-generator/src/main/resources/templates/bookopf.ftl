@@ -1,18 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <package xmlns="http://www.idpf.org/2007/opf" version="3.0" xml:lang="en" unique-identifier="pub-id" prefix="cc: http://creativecommons.org/ns#">
     <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
-        <dc:title id="title">${title?html}</dc:title>
+        <dc:title id="title">${(title!bookId)?html}</dc:title>
         <meta refines="#title" property="title-type">main</meta>
-        <dc:creator id="creator">${author}</dc:creator>
-        <meta refines="#creator" property="file-as">${author}</meta>
+        <dc:creator id="creator">${(author!"")?html}</dc:creator>
+        <meta refines="#creator" property="file-as">${(author!"")?html}</meta>
         <meta refines="#creator" property="role" scheme="marc:relators">aut</meta>
-        <dc:identifier id="pub-id">gitlab.com.webnerdbot.${bookId}</dc:identifier>
+        <dc:identifier id="pub-id">gitlab.com.webnerdbot.${bookId?html}</dc:identifier>
         <dc:language>en-US</dc:language>
-        <meta property="dcterms:modified">${modifieddate}</meta>
+        <meta property="dcterms:modified">${modifieddate?html}</meta>
         <dc:publisher>MySelf</dc:publisher>
-		<dc:subject>${subject}</dc:subject>
-		<dc:date>${crawldate}</dc:date>
-		<dc:description>${description}</dc:description>
+		<dc:subject>${(subject!"")?html}</dc:subject>
+		<dc:date>${crawldate?html}</dc:date>
+		<dc:description>${(description!"")?html}</dc:description>
     </metadata>
 
     <manifest>

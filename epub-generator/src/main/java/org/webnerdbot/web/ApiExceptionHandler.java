@@ -44,8 +44,9 @@ public class ApiExceptionHandler {
     @ExceptionHandler({ UncheckedIOException.class, IllegalStateException.class })
     public ResponseEntity<Map<String, String>> handleGenerationFailure( Exception ex ) {
         LOGGER.error( "Generation failed", ex );
-        return ResponseEntity.status( HttpStatus.INTERNAL_SERVER_ERROR )
-                .body( Map.of( "error", "Internal server error" ) );
+        String message = ex.getMessage() == null || ex.getMessage().isBlank() ? "Internal server error"
+                : ex.getMessage();
+        return ResponseEntity.status( HttpStatus.INTERNAL_SERVER_ERROR ).body( Map.of( "error", message ) );
     }
 
     @ExceptionHandler(Exception.class)

@@ -1,11 +1,11 @@
 # REQUIREMENTS — epub-generator
 
-**Version:** 1.5.0  
+**Version:** 1.5.1  
 **Last verified against codebase:** 2026-12-08
 
 ## BLUF
 
-Generator builds one EPUB per request from a Postgres `generate_snapshots` row plus caller-supplied cover bytes. It does not mount bookdb, does not read `books` or `chapters`, and does not use Redis. Startup requires `EPUB_STACK_SCHEMA_VERSION=1.1.0`. Volume splitting and chapter cleanup belong to the orchestrator. A missing snapshot is 404, including temp-style ids (`__v`, `__gen`, `__vN_pK`) with no canonical-book fallback.
+Generator builds one EPUB per request from a Postgres `generate_snapshots` row plus caller-supplied cover bytes. It does not mount bookdb, does not read `books` or `chapters`, and does not use Redis. Startup requires `EPUB_STACK_SCHEMA_VERSION=1.1.0`. Volume splitting and chapter cleanup belong to the orchestrator. A missing snapshot is 404, including temp-style ids (`__v`, `__gen`, `__vN_pK`) with no canonical-book fallback. Null optional book metadata (`translator`, `editor`, `subject`, `description`, chapter titles) is treated as empty string so FreeMarker does not 500.
 
 ## Generate API
 
@@ -20,12 +20,14 @@ Generator builds one EPUB per request from a Postgres `generate_snapshots` row p
 - **400:** missing parts / bad cover  
 - **404:** generate snapshot not found  
 - **413:** multipart too large  
+- **500:** unexpected generation failure; body `error` is the exception message when available  
 
 ## Chapter rendering
 
-- Headings / TOC entries use **`${chapter.title}` only** (no sequence prefix).
+- Headings / TOC entries use **`${chapter.title}` only** (no sequence prefix); null title → empty.
 - Anchors: `chapter_${volumeSequence}_${chapterSequence}` (defaults `1` / `0` when missing).
 - JSON: `chapterSequence` with `@JsonAlias("chapterNumber")`; `volumeSequence`, `update`, `contentHash` accepted on chapter objects.
+- Preface/OPF/cover templates use FreeMarker defaults (`!""`) for optional author/translator/editor/subject/description.
 
 ## Persistence
 
@@ -40,6 +42,7 @@ Jar ships `log4j2.xml` with `monitorInterval="300"`. Compose may override via `L
 
 ## Appendix B — history
 
+- **1.5.1 (2026-12-08):** Null-safe FreeMarker for optional metadata (fixes 500 when `translator`/etc. are null in the snapshot). Generation 500 responses include the failure message.
 - **1.5.0 (2026-12-08):** `EPUB_STACK_SCHEMA_VERSION=1.1.0` refuses startup on a mismatch.
 - **1.4.0 (2026-12-08):** Load the generate snapshot from Postgres by id. Temp-style ids fail closed when the snapshot is missing. Redis book reads removed.
 - **1.3.0 (2026-12-06):** Log4j `monitorInterval=300` + compose `LOGGING_CONFIG` config mount.

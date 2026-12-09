@@ -10,9 +10,9 @@
             <header>
                 <h1>Key Contributors:</h1>
             </header>
-			<h3>Author: ${author}</h3>
-			<h3>Translator: ${translator}</h3>
-			<h3>Editor: ${editor}</h3>
+			<h3>Author: ${(author!"")?html}</h3>
+			<h3>Translator: ${(translator!"")?html}</h3>
+			<h3>Editor: ${(editor!"")?html}</h3>
         </section>
     </body>
 </html>

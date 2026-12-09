@@ -19,7 +19,7 @@
 				<li class="toc-Preface-rw" id="toc-preface_001"><a
 					href="preface_001.xhtml">Key Contributors</a></li>
 				<#list chapters as chapter>
-				<li><a href="content.xhtml#chapter_${chapter.volumeSequence!1}_${(chapter.chapterSequence)!(chapter?index + 1)}">${chapter.title?html}</a></li>
+				<li><a href="content.xhtml#chapter_${chapter.volumeSequence!1}_${(chapter.chapterSequence)!(chapter?index + 1)}">${(chapter.title!"")?html}</a></li>
 				</#list>
 				<li><a href="copyright.xhtml">Copyright Page</a></li>
 			</ol>

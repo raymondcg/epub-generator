@@ -170,13 +170,13 @@ public class GeneratorService {
 
         Map<String, Object> input = new HashMap<>();
         input.put( "bookId", bookIdString );
-        input.put( "title", title );
-        input.put( "author", author );
-        input.put( "publisher", publisher );
-        input.put( "subject", subject );
+        input.put( "title", blankToEmpty( title ) );
+        input.put( "author", blankToEmpty( author ) );
+        input.put( "publisher", blankToEmpty( publisher ) );
+        input.put( "subject", blankToEmpty( subject ) );
         input.put( "crawldate", dateString );
         input.put( "modifieddate", modifiedDate );
-        input.put( "description", description );
+        input.put( "description", blankToEmpty( description ) );
         input.put( "coverFileName", coverFileName );
         input.put( "coverMediaType", coverMediaType );
         return templateCreation.createString( input, "bookopf.ftl" );
@@ -184,25 +184,29 @@ public class GeneratorService {
 
     private String createCoverHtml( String title, String author, String coverFileName ) {
         Map<String, Object> input = new HashMap<>();
-        input.put( "title", title );
-        input.put( "author", author );
+        input.put( "title", blankToEmpty( title ) );
+        input.put( "author", blankToEmpty( author ) );
         input.put( "coverFileName", coverFileName );
         return templateCreation.createString( input, "cover.ftl" );
     }
 
     private String createPreface( String author, String translator, String editor ) {
         Map<String, Object> input = new HashMap<>();
-        input.put( "author", author );
-        input.put( "translator", translator );
-        input.put( "editor", editor );
+        input.put( "author", blankToEmpty( author ) );
+        input.put( "translator", blankToEmpty( translator ) );
+        input.put( "editor", blankToEmpty( editor ) );
         return templateCreation.createString( input, "preface_001.ftl" );
     }
 
     private String createCopyright( String title, String author ) {
         Map<String, Object> input = new HashMap<>();
-        input.put( "title", title );
-        input.put( "author", author );
+        input.put( "title", blankToEmpty( title ) );
+        input.put( "author", blankToEmpty( author ) );
         return templateCreation.createString( input, "copyright.ftl" );
+    }
+
+    private static String blankToEmpty( String value ) {
+        return value == null ? "" : value;
     }
 
     private String createContainerXml() {

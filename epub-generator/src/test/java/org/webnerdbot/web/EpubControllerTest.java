@@ -156,6 +156,16 @@ public class EpubControllerTest {
         assertEquals( "Upload exceeds configured max size", response.getBody().get( "error" ) );
     }
 
+    @DisplayName("Generation IllegalStateException returns the failure message")
+    @Test
+    void generationFailureReturnsMessage() {
+        ApiExceptionHandler handler = new ApiExceptionHandler();
+        ResponseEntity<Map<String, String>> response = handler
+                .handleGenerationFailure( new IllegalStateException( "Error processing template bookopf.ftl" ) );
+        assertEquals( HttpStatus.INTERNAL_SERVER_ERROR, response.getStatusCode() );
+        assertEquals( "Error processing template bookopf.ftl", response.getBody().get( "error" ) );
+    }
+
     @DisplayName("GET reports without bookId returns list")
     @Test
     void reportsList() throws Exception {

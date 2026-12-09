@@ -92,6 +92,21 @@ public class GeneratorTest {
         assertThrows( IllegalArgumentException.class, () -> generatorService.generateEpub( book, new byte[0] ) );
     }
 
+    @DisplayName("null optional metadata does not break FreeMarker templates")
+    @Test
+    public void toleratesNullOptionalMetadata() throws Exception {
+        Book book = loadSampleBook();
+        book.setAuthor( null );
+        book.setTranslator( null );
+        book.setEditor( null );
+        book.setSubject( null );
+        book.setDescription( null );
+        book.getChapters().get( 0 ).setTitle( null );
+
+        GenerationResult result = generatorService.generateEpub( book, loadSampleCover() );
+        assertTrue( result.epubBytes().length > 100 );
+    }
+
     @DisplayName("report store keeps latest report per book id")
     @Test
     public void storesLatestReportPerBook() throws Exception {
