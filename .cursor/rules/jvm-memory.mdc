@@ -14,13 +14,14 @@ Containerized Java services must bound the heap and send GC and heap logs to std
   `-Xlog:gc*,gc+heap=info:stdout:time,level,tags`
 
 - Exit on out-of-memory so the container runtime can restart the process: `-XX:+ExitOnOutOfMemoryError`.
+- After a spike, return unused heap to the OS so idle `podman stats` RSS can fall: `-XX:MinHeapFreeRatio=10 -XX:MaxHeapFreeRatio=40 -XX:-ShrinkHeapInSteps` (Serial/DefNew on these small heaps). Do not call `System.gc()` from app code.
 - Do not write heap dumps or GC logs to the container filesystem.
 - Document the heap, the container limit, and why that pair was chosen next to the compose service.
 
 Example for a 512m heap and a 768m container limit:
 
 ```text
-JAVA_TOOL_OPTIONS=-XX:+ExitOnOutOfMemoryError -Xms128m -Xmx512m -Xlog:gc*,gc+heap=info:stdout:time,level,tags
+JAVA_TOOL_OPTIONS=-XX:+ExitOnOutOfMemoryError -Xms128m -Xmx512m -XX:MinHeapFreeRatio=10 -XX:MaxHeapFreeRatio=40 -XX:-ShrinkHeapInSteps -Xlog:gc*,gc+heap=info:stdout:time,level,tags
 ```
 
 ```yaml

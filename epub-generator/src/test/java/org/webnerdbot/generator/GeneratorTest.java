@@ -129,7 +129,7 @@ public class GeneratorTest {
         }
     }
 
-    private void assertReportClean( CustomReport report ) {
+    private void assertReportClean( EpubCheckReportDto report ) {
         assertEquals( 0, report.getFatalErrorCount(), "fatal" );
         assertEquals( 0, report.getErrorCount(), "errors" );
     }

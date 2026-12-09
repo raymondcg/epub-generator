@@ -87,7 +87,7 @@ echo "Starting ${IMAGE_TAG} as ${CONTAINER_NAME} on port ${HOST_PORT}"
   -e DB_NAME=epub \
   -e DB_USERNAME=epub \
   -e DB_PASSWORD="${SMOKE_DB_PASSWORD}" \
-  -e EPUB_STACK_SCHEMA_VERSION=1.1.0 \
+  -e EPUB_STACK_SCHEMA_VERSION=1.2.0 \
   "${IMAGE_TAG}" >/dev/null
 
 echo "Waiting for service..."

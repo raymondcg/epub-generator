@@ -77,11 +77,12 @@ public class GeneratorService {
         assignMissingSequences( chapters );
 
         String title = book.getTitle() != null ? book.getTitle() : bookId;
+        book.setChapters( List.of() );
         GenerationResult result = createEpub( chapters, book.getCrawldate(), bookId, title, book.getAuthor(),
                 book.getTranslator(), book.getEditor(), book.getPublisher(), book.getSubject(), book.getDescription(),
                 coverBytes, coverFormat );
 
-        customReportStore.put( bookId, new EpubCheckReportDto( bookId, result.report() ) );
+        customReportStore.put( bookId, result.report() );
         return result;
     }
 
@@ -117,10 +118,17 @@ public class GeneratorService {
         } catch ( IOException e ) {
             throw new UncheckedIOException( "Failed to create EPUB " + epubFileName, e );
         }
+        zipContentsCompress.clear();
+        zipContentsNotCompressed.clear();
+        for ( Chapter chapter : chapters ) {
+            chapter.setBody( null );
+        }
+        chapters.clear();
 
         LOGGER.info( "{} ePub -- created", bookTitle );
         customReport = validateEpub( bookTitle, epubFileName, epubBytes, customReport, start );
-        return new GenerationResult( epubBytes, epubFileName, customReport );
+        EpubCheckReportDto reportDto = new EpubCheckReportDto( bookIdString, customReport );
+        return new GenerationResult( epubBytes, epubFileName, reportDto );
     }
 
     private CustomReport validateEpub( String bookTitle, String epubFileName, byte[] epubBytes,
