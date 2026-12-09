@@ -33,7 +33,7 @@ deploy:
 
 ## EPUB stack budget (4GB Pi, Postgres, no Redis)
 
-Ceilings, not reservations. pgAdmin is compose profile `admin` and is outside the idle budget.
+Ceilings, not reservations. pgAdmin is always on with compose.
 
 | Service | -Xms | -Xmx | Container limit | Why |
 | --- | --- | --- | --- | --- |
@@ -43,5 +43,6 @@ Ceilings, not reservations. pgAdmin is compose profile `admin` and is outside th
 | html-caller | 64m | 256m | 384m | One HTML response |
 | postgres | — | `shared_buffers=64MB` | 512m | Leave RAM for the JVMs |
 | gateway | — | — | 64m | nginx |
+| pgadmin | — | — | 256m | Always on; gateway `/pgadmin/` |
 
-Those ceilings sum to 3072m and leave about 1GB for the OS and page cache.
+Those ceilings sum to 3328m and leave about 700MB for the OS and page cache.
