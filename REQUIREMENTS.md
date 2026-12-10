@@ -1,6 +1,6 @@
 # REQUIREMENTS — epub-generator
 
-**Version:** 1.7.0  
+**Version:** 1.9.0  
 **Last verified against codebase:** 2026-12-09
 
 ## BLUF
@@ -40,8 +40,14 @@ Generator builds one EPUB per request from a Postgres `generate_snapshots` row p
 
 Jar ships `log4j2.xml` with `monitorInterval="300"`. Compose may override via `LOGGING_CONFIG=file:/application/config/log4j2.xml`.
 
+## Health
+
+Actuator exposes `/actuator/health` (probes enabled) and `/actuator/prometheus` (Micrometer JVM/GC/memory meters). Compose healthchecks probe health with `curl` in the image; Prometheus scrapes the prometheus endpoint.
+
 ## Appendix B — history
 
+- **1.9.0 (2026-12-09):** Expose `/actuator/prometheus` via `micrometer-registry-prometheus` for JVM/GC metrics.
+- **1.8.0 (2026-12-09):** Spring Boot Actuator health endpoint for compose healthchecks; image installs `curl`.
 - **1.7.0 (2026-12-09):** `EPUB_STACK_SCHEMA_VERSION=1.2.0` refuses startup on a mismatch.
 - **1.6.0 (2026-12-09):** Clear zip maps and chapter bodies after zip before EpubCheck; `GenerationResult` carries `EpubCheckReportDto` instead of pinning `CustomReport`.
 - **1.5.1 (2026-12-08):** Null-safe FreeMarker for optional metadata (fixes 500 when `translator`/etc. are null in the snapshot). Generation 500 responses include the failure message.
