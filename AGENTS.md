@@ -6,18 +6,18 @@
 - Update this file after your task completes (incremental updates only for relevant changes)
 
 ## Last Updated
-- **Date**: 2026-12-09T21:40:00Z
-- **Task**: Schema pin 1.2.0
+- **Date**: 2026-12-10T01:35:00Z
+- **Task**: Actuator health for compose
 - **Developer**: AI Agent
 
 ## Description
-Long-lived Spring Boot service that loads a generate snapshot from Postgres by `bookId` (`generate_snapshots.snapshot_key`), accepts a cover image multipart, builds and EpubCheck-validates a single EPUB in memory, and exposes the latest validation report per book id (FIFO + TTL slim DTO). After zip, chapter bodies and FreeMarker zip-map strings are cleared before EpubCheck; `GenerationResult` keeps `EpubCheckReportDto` counts, not `CustomReport`. Missing snapshots, including `__v` / `__gen` / `__vN_pK`, are 404 with no canonical-book fallback. FreeMarker renders **chapter title only** (anchors `chapter_{volume}_{sequence}`). POST `/api/v1/epub` returns EPUB bytes with `X-EpubCheck-*` headers. Canonical persistence and volume splitting belong to callers (orchestrator).
+Long-lived Spring Boot service that loads a generate snapshot from Postgres by `bookId` (`generate_snapshots.snapshot_key`), accepts a cover image multipart, builds and EpubCheck-validates a single EPUB in memory, and exposes the latest validation report per book id (FIFO + TTL slim DTO). After zip, chapter bodies and FreeMarker zip-map strings are cleared before EpubCheck; `GenerationResult` keeps `EpubCheckReportDto` counts, not `CustomReport`. Missing snapshots, including `__v` / `__gen` / `__vN_pK`, are 404 with no canonical-book fallback. FreeMarker renders **chapter title only** (anchors `chapter_{volume}_{sequence}`). POST `/api/v1/epub` returns EPUB bytes with `X-EpubCheck-*` headers. Canonical persistence and volume splitting belong to callers (orchestrator). Actuator exposes `/actuator/health` (compose healthchecks) and `/actuator/prometheus` (Micrometer JVM/GC).
 
 ## Technology Stack
 - Java 25, Maven multi-module
-- Spring Boot 4.2.0 (`spring-boot-starter-web`, Spring Data JPA, PostgreSQL, Log4j2)
+- Spring Boot 4.2.0 (`spring-boot-starter-web`, Actuator health + Prometheus, Spring Data JPA, PostgreSQL, Log4j2)
 - FreeMarker EPUB templates, Jackson, EpubCheck 5.4.0
-- Container: multi-stage Dockerfile (Maven Corretto 25 → Eclipse Temurin 25 JRE)
+- Container: multi-stage Dockerfile (Maven Corretto 25 → Eclipse Temurin 25 JRE + curl)
 
 ## Project structure
 ```
