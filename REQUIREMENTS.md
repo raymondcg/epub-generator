@@ -1,11 +1,11 @@
 # REQUIREMENTS — epub-generator
 
-**Version:** 1.5.1  
-**Last verified against codebase:** 2026-12-08
+**Version:** 1.7.0  
+**Last verified against codebase:** 2026-12-09
 
 ## BLUF
 
-Generator builds one EPUB per request from a Postgres `generate_snapshots` row plus caller-supplied cover bytes. It does not mount bookdb, does not read `books` or `chapters`, and does not use Redis. Startup requires `EPUB_STACK_SCHEMA_VERSION=1.1.0`. Volume splitting and chapter cleanup belong to the orchestrator. A missing snapshot is 404, including temp-style ids (`__v`, `__gen`, `__vN_pK`) with no canonical-book fallback. Null optional book metadata (`translator`, `editor`, `subject`, `description`, chapter titles) is treated as empty string so FreeMarker does not 500.
+Generator builds one EPUB per request from a Postgres `generate_snapshots` row plus caller-supplied cover bytes. It does not mount bookdb, does not read `books` or `chapters`, and does not use Redis. Startup requires `EPUB_STACK_SCHEMA_VERSION=1.2.0`. Volume splitting and chapter cleanup belong to the orchestrator. A missing snapshot is 404, including temp-style ids (`__v`, `__gen`, `__vN_pK`) with no canonical-book fallback. Null optional book metadata (`translator`, `editor`, `subject`, `description`, chapter titles) is treated as empty string so FreeMarker does not 500. After zip, in-memory chapter bodies and FreeMarker zip-map strings are cleared before EpubCheck; the HTTP result keeps slim `EpubCheckReportDto` counts (not `CustomReport`/`MasterReport`).
 
 ## Generate API
 
@@ -33,8 +33,8 @@ Generator builds one EPUB per request from a Postgres `generate_snapshots` row p
 
 - Read-only `SELECT` of `generate_snapshots.payload` by `snapshot_key`.
 - Datasource from `DB_*`. `ddl-auto` is `none`. Liquibase is disabled.
-- `EPUB_STACK_SCHEMA_VERSION` must be `1.1.0` or the process refuses to start.
-- Reports remain in-memory (`epub.report-store`).
+- `EPUB_STACK_SCHEMA_VERSION` must be `1.2.0` or the process refuses to start.
+- Reports remain in-memory (`epub.report-store`) as slim DTOs (counts + messages), not full EpubCheck report graphs.
 
 ## Logging
 
@@ -42,6 +42,8 @@ Jar ships `log4j2.xml` with `monitorInterval="300"`. Compose may override via `L
 
 ## Appendix B — history
 
+- **1.7.0 (2026-12-09):** `EPUB_STACK_SCHEMA_VERSION=1.2.0` refuses startup on a mismatch.
+- **1.6.0 (2026-12-09):** Clear zip maps and chapter bodies after zip before EpubCheck; `GenerationResult` carries `EpubCheckReportDto` instead of pinning `CustomReport`.
 - **1.5.1 (2026-12-08):** Null-safe FreeMarker for optional metadata (fixes 500 when `translator`/etc. are null in the snapshot). Generation 500 responses include the failure message.
 - **1.5.0 (2026-12-08):** `EPUB_STACK_SCHEMA_VERSION=1.1.0` refuses startup on a mismatch.
 - **1.4.0 (2026-12-08):** Load the generate snapshot from Postgres by id. Temp-style ids fail closed when the snapshot is missing. Redis book reads removed.

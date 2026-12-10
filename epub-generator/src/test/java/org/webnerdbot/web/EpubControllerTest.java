@@ -29,7 +29,6 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.webnerdbot.book.BookCacheReader;
-import org.webnerdbot.generator.CustomReport;
 import org.webnerdbot.generator.CustomReportStore;
 import org.webnerdbot.generator.EpubCheckReportDto;
 import org.webnerdbot.generator.GenerationResult;
@@ -72,7 +71,8 @@ public class EpubControllerTest {
     @Test
     void generateHappyPath() throws Exception {
         when( bookCacheReader.findById( "ancientgodlymonarch" ) ).thenReturn( Optional.of( sampleBook() ) );
-        CustomReport report = new CustomReport( "ancientgodlymonarch" );
+        EpubCheckReportDto report = new EpubCheckReportDto();
+        report.setBookId( "ancientgodlymonarch" );
         byte[] epub = new byte[] { 0x50, 0x4B, 0x03, 0x04, 0x00 };
         when( generatorService.generateEpub( any( Book.class ), any( byte[].class ), nullable( String.class ) ) )
                 .thenReturn( new GenerationResult( epub, "ancientgodlymonarch.epub", report ) );
@@ -92,7 +92,8 @@ public class EpubControllerTest {
     @Test
     void generateSanitizesFileName() throws Exception {
         when( bookCacheReader.findById( "ancientgodlymonarch" ) ).thenReturn( Optional.of( sampleBook() ) );
-        CustomReport report = new CustomReport( "x" );
+        EpubCheckReportDto report = new EpubCheckReportDto();
+        report.setBookId( "x" );
         byte[] epub = new byte[] { 0x50, 0x4B };
         when( generatorService.generateEpub( any( Book.class ), any( byte[].class ), nullable( String.class ) ) )
                 .thenReturn( new GenerationResult( epub, "bad\"name\r\n.epub", report ) );
