@@ -20,6 +20,9 @@
         <Logger
             name="org.springframework"
             level="WARN" />
+        <Logger
+            name="org.hibernate.orm.core"
+            level="WARN" />
     </Loggers>
 
 </Configuration>
