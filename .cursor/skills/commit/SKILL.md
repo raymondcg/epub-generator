@@ -28,7 +28,7 @@ Ship current work: ensure the default base is `main`, auto-create a feature bran
 9. **Push** — `git push origin <branch>` (or `-u origin <branch>` on first push). Never `--force` / `--force-with-lease` for squash.
 10. **Auth** — before calling `gh`, use keyring/`gh auth` + SSH git (see **GitHub auth** below). Do **not** map `GITHUB_PAT` into `GH_TOKEN`.
 11. **PR** — always create or update a PR to `main` (see **Open or update PR** below). Ensure squash is the only allowed merge method (see **Squash-only merge**).
-12. **Output** — commit SHA(s) (if any) and PR URL. **Recommend** invoking `@commit-cleanup` only after a **successful** PR open/update (a PR URL was reported). If `gh pr create` / PR update fails, report the failure and **do not** recommend `@commit-cleanup`. Do **not** run `@commit-cleanup` automatically as part of this skill.
+12. **Output** — commit SHA(s) (if any) and PR URL. **Recommend** invoking `@cleanup-commit` only after a **successful** PR open/update (a PR URL was reported). If `gh pr create` / PR update fails, report the failure and **do not** recommend `@cleanup-commit`. Do **not** run `@cleanup-commit` automatically as part of this skill.
 
 ## Open or update PR
 
@@ -152,7 +152,7 @@ If `gh auth status` fails with no keyring login, run `gh auth login -h github.co
 - Auto-create a `feat/...` or `fix/...` branch from plan titles when on `main` (only after plan approval)
 - Target PRs at `main`; ensure squash is the only enabled merge method (read first; confirm before changing)
 - Create a new PR or update the existing **OPEN** one for the branch; if the branch’s PR is MERGED/CLOSED, open a **new** PR from a new branch (never reuse the completed PR)
-- After a successful PR open/update (URL reported), recommend invoking `@commit-cleanup` to watch until the user merges in the portal, then clean up; if PR create fails, do not recommend `@commit-cleanup`; never run cleanup automatically as part of `commit`
+- After a successful PR open/update (URL reported), recommend invoking `@cleanup-commit` to watch until the user merges in the portal, then clean up; if PR create fails, do not recommend `@cleanup-commit`; never run cleanup automatically as part of `commit`
 - On clean+ahead (and dirty) feature branches, run the MERGED/CLOSED gate before Bugbot/push; never push more commits onto a completed-PR branch
 
 ## PR body template
@@ -179,7 +179,7 @@ Include breaking changes and related issues when applicable. No AI attribution.
 | Plan abandoned after unused branch create | `git checkout main` and delete the unused local branch |
 | Clean tree and not ahead of `main` | Stop — nothing to commit or PR |
 | Clean tree but ahead of `main` | Skip commit; still MERGED/CLOSED gate; if completed PR, new branch + cherry-pick; then Bugbot; push; open/update PR |
-| `gh pr create` fails | Report error; do not recommend `@commit-cleanup` |
+| `gh pr create` fails | Report error; do not recommend `@cleanup-commit` |
 | `gh` missing | `brew install gh` or install GitHub CLI |
 | `gh` not authenticated | Unset `GH_TOKEN`/`GITHUB_PAT`, then `gh auth login -h github.com -p ssh -w` (keyring). Do not map ansible `GITHUB_PAT` into `GH_TOKEN` |
 | Squash-only API fails | Warn user; still create/update PR; merges to `main` must use squash |
