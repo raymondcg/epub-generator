@@ -1,9 +1,9 @@
 ---
-name: commit-cleanup
+name: cleanup-commit
 description: Watch OPEN feature-branch PRs and checks (read-only) until all checks pass and the user merges them in the GitHub web portal, then switch to main, pull, and delete local/remote feature branches. Print the status table early and refresh it as each repo updates. Use when the user asks to watch ship PRs, clean up after merge, switch back to main, or delete feature branches.
 ---
 
-# Commit cleanup
+# Cleanup commit
 
 Watch associated PRs and Actions (read-only) until **all checks pass** (or there are no Actions) and the **user** has merged them in the GitHub web portal, then sync `main` and delete feature branches locally and on the remote. Print the status table **early** and keep it live as each repo updates. Do **not** run this as part of `commit` unless the user separately invokes this skill.
 
