@@ -22,14 +22,18 @@
         <item id="cover-image" properties="cover-image" href="images/${coverFileName?html}" media-type="${coverMediaType?html}"/>
         <item id="style" href="css/style.css" media-type="text/css"/>
         <item id="xpreface_001" href="preface_001.xhtml" media-type="application/xhtml+xml"/>
-        <item id="content" href="content.xhtml" media-type="application/xhtml+xml"/>
+        <#list chapters as chapter>
+        <item id="chapter_${chapter.volumeSequence!1}_${(chapter.chapterSequence)!(chapter?index + 1)}" href="chapter_${chapter.volumeSequence!1}_${(chapter.chapterSequence)!(chapter?index + 1)}.xhtml" media-type="application/xhtml+xml"/>
+        </#list>
     </manifest>
     
     <spine>
         <itemref idref="cover" linear="no"/>
         <itemref idref="toc" linear="yes"/>
         <itemref idref="xpreface_001" linear="yes"/>
-        <itemref idref="content" linear="yes"/>
+        <#list chapters as chapter>
+        <itemref idref="chapter_${chapter.volumeSequence!1}_${(chapter.chapterSequence)!(chapter?index + 1)}" linear="yes"/>
+        </#list>
         <itemref idref="copyright" linear="yes"/>
     </spine>
     

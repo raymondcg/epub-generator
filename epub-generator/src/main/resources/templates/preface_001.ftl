@@ -13,6 +13,23 @@
 			<h3>Author: ${(author!"")?html}</h3>
 			<h3>Translator: ${(translator!"")?html}</h3>
 			<h3>Editor: ${(editor!"")?html}</h3>
+
+            <header>
+                <h1>Reading progress</h1>
+            </header>
+            <#if lastReadHref??>
+            <p>Last chapter read: <a href="${lastReadHref?html}">${(lastReadLabel!"")?html}</a></p>
+            <#elseif lastReadLabel??>
+            <p>Last chapter read: ${(lastReadLabel!"")?html}</p>
+            <#else>
+            <p>Last chapter read: not set</p>
+            </#if>
+            <ul>
+                <li>Total chapters: ${totalChapters!0}</li>
+                <li>Chapters with a body: ${chaptersWithBody!0}</li>
+                <li>Chapters flagged to update: ${chaptersFlaggedUpdate!0}</li>
+                <li>Source unavailable (no body): ${chaptersSourceUnavailableNoBody!0}</li>
+            </ul>
         </section>
     </body>
 </html>

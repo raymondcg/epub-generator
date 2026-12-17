@@ -33,6 +33,7 @@ public class Book {
     private String editor;
     private String subject;
     private String description;
+    private String currentChapter;
     private List<Chapter> chapters = new ArrayList<>();
 
     public Book() {
@@ -140,6 +141,14 @@ public class Book {
         this.description = description;
     }
 
+    public String getCurrentChapter() {
+        return currentChapter;
+    }
+
+    public void setCurrentChapter( String currentChapter ) {
+        this.currentChapter = currentChapter;
+    }
+
     public List<Chapter> getChapters() {
         return chapters;
     }
@@ -150,8 +159,8 @@ public class Book {
 
     @Override
     public int hashCode() {
-        return Objects.hash( author, chapters, crawldate, description, editor, id, lastUpdated, publisher, subject,
-                title, translator, uid );
+        return Objects.hash( author, chapters, crawldate, currentChapter, description, editor, id, lastUpdated,
+                publisher, subject, title, translator, uid );
     }
 
     @Override
@@ -164,11 +173,13 @@ public class Book {
         }
         Book other = (Book) obj;
         return Objects.equals( author, other.author ) && Objects.equals( chapters, other.chapters )
-                && Objects.equals( crawldate, other.crawldate ) && Objects.equals( description, other.description )
-                && Objects.equals( editor, other.editor ) && Objects.equals( id, other.id )
-                && Objects.equals( lastUpdated, other.lastUpdated ) && Objects.equals( publisher, other.publisher )
-                && Objects.equals( subject, other.subject ) && Objects.equals( title, other.title )
-                && Objects.equals( translator, other.translator ) && Objects.equals( uid, other.uid );
+                && Objects.equals( crawldate, other.crawldate )
+                && Objects.equals( currentChapter, other.currentChapter )
+                && Objects.equals( description, other.description ) && Objects.equals( editor, other.editor )
+                && Objects.equals( id, other.id ) && Objects.equals( lastUpdated, other.lastUpdated )
+                && Objects.equals( publisher, other.publisher ) && Objects.equals( subject, other.subject )
+                && Objects.equals( title, other.title ) && Objects.equals( translator, other.translator )
+                && Objects.equals( uid, other.uid );
     }
 
     @Override

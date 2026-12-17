@@ -14,6 +14,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import org.apache.commons.io.IOUtils;
 import org.apache.logging.log4j.LogManager;
@@ -29,6 +31,7 @@ public class GeneratorService {
 
     private static final Logger LOGGER = LogManager.getLogger( GeneratorService.class );
     private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern( "yyyy-MM-dd" );
+    private static final Pattern TABLE_ISLAND = Pattern.compile( "(?is)<table\\b[^>]*>.*?</table>" );
 
     private final TemplateCreation templateCreation;
     private final FileHelper fileHelper;
@@ -77,10 +80,11 @@ public class GeneratorService {
         assignMissingSequences( chapters );
 
         String title = book.getTitle() != null ? book.getTitle() : bookId;
+        String currentChapter = book.getCurrentChapter();
         book.setChapters( List.of() );
         GenerationResult result = createEpub( chapters, book.getCrawldate(), bookId, title, book.getAuthor(),
                 book.getTranslator(), book.getEditor(), book.getPublisher(), book.getSubject(), book.getDescription(),
-                coverBytes, coverFormat );
+                currentChapter, coverBytes, coverFormat );
 
         customReportStore.put( bookId, result.report() );
         return result;
@@ -88,10 +92,10 @@ public class GeneratorService {
 
     private GenerationResult createEpub( List<Chapter> chapters, LocalDate crawlDate, String bookIdString,
             String bookTitle, String author, String translator, String editor, String publisher, String subject,
-            String description, byte[] coverBytes, CoverFormat coverFormat ) {
+            String description, String currentChapter, byte[] coverBytes, CoverFormat coverFormat ) {
         Instant start = Instant.now();
-        String normalizedName = PathTokens
-                .safeToken( bookTitle == null ? "" : bookTitle.replace( " ", "" ).toLowerCase(), bookIdString );
+        String normalizedName = PathTokens.safeToken(
+                bookTitle == null ? "" : bookTitle.replaceAll( "[\\\\/:*?\"<>|]", "" ).strip(), bookIdString );
         CustomReport customReport = new CustomReport( normalizedName );
         LOGGER.info( "{} ePub -- Started", bookTitle );
 
@@ -108,9 +112,13 @@ public class GeneratorService {
         zipContentsCompress.put( "OEBPS/toc.xhtml", createTocHtml( chapters ) );
         zipContentsCompress.put( "OEBPS/css/style.css", getStyleSheet() );
         zipContentsCompress.put( "OEBPS/cover.xhtml", createCoverHtml( bookTitle, author, coverFileName ) );
-        zipContentsCompress.put( "OEBPS/preface_001.xhtml", createPreface( author, translator, editor ) );
+        zipContentsCompress.put( "OEBPS/preface_001.xhtml",
+                createPreface( author, translator, editor, chapters, currentChapter ) );
         zipContentsCompress.put( "OEBPS/copyright.xhtml", createCopyright( bookTitle, author ) );
-        zipContentsCompress.put( "OEBPS/content.xhtml", createContent( bookTitle, chapters ) );
+        for ( Chapter chapter : chapters ) {
+            String href = chapterFileName( chapter );
+            zipContentsCompress.put( "OEBPS/" + href, createChapter( chapter ) );
+        }
 
         byte[] epubBytes;
         try {
@@ -163,11 +171,50 @@ public class GeneratorService {
         return templateCreation.createString( input, "toc.ftl" );
     }
 
-    private String createContent( String bookName, List<Chapter> chapters ) {
+    private String createChapter( Chapter chapter ) {
         Map<String, Object> input = new HashMap<>();
-        input.put( "bookName", bookName );
-        input.put( "chapters", chapters );
-        return templateCreation.createString( input, "content.ftl" );
+        input.put( "chapter", chapter );
+        input.put( "renderedBody", renderChapterBodyHtml( chapter.getBody() ) );
+        return templateCreation.createString( input, "chapter.ftl" );
+    }
+
+    /**
+     * Escape and paragraph-wrap prose; leave safelisted {@code
+     * <table>
+     * } islands unescaped.
+     */
+    static String renderChapterBodyHtml( String body ) {
+        if ( body == null || body.isBlank() ) {
+            return "<p></p>";
+        }
+        if ( !body.toLowerCase().contains( "<table" ) ) {
+            return wrapParagraphs( escapeXml( body ) );
+        }
+        List<String> tables = new ArrayList<>();
+        Matcher matcher = TABLE_ISLAND.matcher( body );
+        StringBuffer sb = new StringBuffer();
+        while ( matcher.find() ) {
+            String marker = "__EPUB_GEN_TABLE_" + tables.size() + "__";
+            tables.add( matcher.group() );
+            matcher.appendReplacement( sb, Matcher.quoteReplacement( marker ) );
+        }
+        matcher.appendTail( sb );
+        String withMarkers = wrapParagraphs( escapeXml( sb.toString() ) );
+        for ( int i = 0; i < tables.size(); i++ ) {
+            String marker = "__EPUB_GEN_TABLE_" + i + "__";
+            // Prefer replacing a whole paragraph so tables are not nested under <p>.
+            withMarkers = withMarkers.replace( "<p>" + marker + "</p>", tables.get( i ) );
+            withMarkers = withMarkers.replace( marker, tables.get( i ) );
+        }
+        return withMarkers;
+    }
+
+    private static String wrapParagraphs( String escaped ) {
+        return "<p>" + escaped.replace( "\n", "</p>\n\t\t<p>" ) + "</p>";
+    }
+
+    private static String escapeXml( String raw ) {
+        return raw.replace( "&", "&amp;" ).replace( "<", "&lt;" ).replace( ">", "&gt;" ).replace( "\"", "&quot;" );
     }
 
     private String createOpf( LocalDate crawlDate, String bookIdString, String title, String author, String publisher,
@@ -187,6 +234,7 @@ public class GeneratorService {
         input.put( "description", blankToEmpty( description ) );
         input.put( "coverFileName", coverFileName );
         input.put( "coverMediaType", coverMediaType );
+        input.put( "chapters", chapters );
         return templateCreation.createString( input, "bookopf.ftl" );
     }
 
@@ -198,12 +246,66 @@ public class GeneratorService {
         return templateCreation.createString( input, "cover.ftl" );
     }
 
-    private String createPreface( String author, String translator, String editor ) {
+    private String createPreface( String author, String translator, String editor, List<Chapter> chapters,
+            String currentChapter ) {
         Map<String, Object> input = new HashMap<>();
         input.put( "author", blankToEmpty( author ) );
         input.put( "translator", blankToEmpty( translator ) );
         input.put( "editor", blankToEmpty( editor ) );
+        int withBody = 0;
+        int flaggedUpdate = 0;
+        int unavailableNoBody = 0;
+        for ( Chapter chapter : chapters ) {
+            boolean hasBody = chapter.getBody() != null && !chapter.getBody().isBlank();
+            if ( hasBody ) {
+                withBody++;
+            }
+            if ( chapter.isUpdate() ) {
+                flaggedUpdate++;
+            }
+            // Orchestrator fills Amazon placeholder text for unavailable chapters that had no body;
+            // stubbed titles mean a prior body was kept.
+            if ( chapter.isSourceUnavailable() ) {
+                String title = chapter.getTitle() == null ? "" : chapter.getTitle();
+                if ( !title.contains( "(stubbed)" ) ) {
+                    unavailableNoBody++;
+                }
+            }
+        }
+        input.put( "totalChapters", chapters.size() );
+        input.put( "chaptersWithBody", withBody );
+        input.put( "chaptersFlaggedUpdate", flaggedUpdate );
+        input.put( "chaptersSourceUnavailableNoBody", unavailableNoBody );
+        putLastRead( input, chapters, currentChapter );
         return templateCreation.createString( input, "preface_001.ftl" );
+    }
+
+    static void putLastRead( Map<String, Object> input, List<Chapter> chapters, String currentChapter ) {
+        if ( currentChapter == null || currentChapter.isBlank() ) {
+            return;
+        }
+        String needle = currentChapter.strip();
+        for ( Chapter chapter : chapters ) {
+            String title = chapter.getTitle() == null ? "" : chapter.getTitle().strip();
+            String withoutStub = stripStubbedSuffix( title );
+            if ( title.equalsIgnoreCase( needle ) || withoutStub.equalsIgnoreCase( needle )
+                    || title.equalsIgnoreCase( needle + " (stubbed)" )
+                    || needle.equalsIgnoreCase( title + " (stubbed)" ) ) {
+                input.put( "lastReadHref", chapterFileName( chapter ) );
+                input.put( "lastReadLabel", title.isBlank() ? needle : title );
+                return;
+            }
+        }
+        input.put( "lastReadLabel", needle + " (not in this EPUB)" );
+    }
+
+    static String stripStubbedSuffix( String title ) {
+        String value = title == null ? "" : title.strip();
+        String suffix = " (stubbed)";
+        if ( value.length() > suffix.length() && value.toLowerCase().endsWith( suffix ) ) {
+            return value.substring( 0, value.length() - suffix.length() ).strip();
+        }
+        return value;
     }
 
     private String createCopyright( String title, String author ) {
@@ -220,6 +322,13 @@ public class GeneratorService {
     private String createContainerXml() {
         Map<String, Object> input = new HashMap<>();
         return templateCreation.createString( input, "container.ftl" );
+    }
+
+    static String chapterFileName( Chapter chapter ) {
+        int volume = chapter.getVolumeSequence() == null || chapter.getVolumeSequence() < 1 ? 1
+                : chapter.getVolumeSequence();
+        int sequence = chapter.getChapterSequence() == null ? 1 : chapter.getChapterSequence();
+        return "chapter_" + volume + "_" + sequence + ".xhtml";
     }
 
     /**
@@ -245,7 +354,6 @@ public class GeneratorService {
                 currentVolume = volume;
                 seq = chapter.getChapterSequence();
             }
-            // Resolve remaining collisions within the same volume by falling back to list order.
             if ( hasDuplicateSequence( chapters, index, volume, chapter.getChapterSequence() ) ) {
                 chapter.setChapterSequence( index + 1 );
                 seq = index + 1;
