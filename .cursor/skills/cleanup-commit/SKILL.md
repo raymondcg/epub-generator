@@ -33,11 +33,11 @@ Required **early** (before waiting), while waiting, and at the end:
 
 - **SHA** — PR head SHA (`gh pr view --json headRefOid`) or short local tip.
 - **PR** — number + URL when present; otherwise `—`.
-- **Checks** — from `gh pr checks` for that PR:
+- **Checks** — CI gate for the PR head (see **Resolving Checks** below):
   - `pending` — any check/run queued, in progress, or pending
-  - `pass` — checks exist and all settled successfully
+  - `pass` — checks/runs exist and all settled successfully
   - `fail` — any check/run failed or cancelled
-  - `—` (emdash) — **no Actions or check runs** (`gh pr checks` empty / no workflows). Non-blocking: do **not** fail the skill, do **not** wait on checks, do **not** derive Status from checks.
+  - `—` (emdash) — **no Actions or check runs** (empty checks and no workflow runs for that head). Non-blocking: do **not** fail the skill, do **not** wait on checks, do **not** derive Status from checks.
 - **Status** (PR lifecycle only; user merges in the web portal):
   - `OPEN` — PR open
   - `MERGED` — PR merged
@@ -58,11 +58,41 @@ Proceed to sync/delete when the **wait set is empty** (every row is ready or ski
 
 `OPEN` means **wait for the user** — not skip, and not merge from this skill. Checks must be `pass` or `—` before a MERGED row is ready; do **not** treat merge-of-fail as success.
 
+## Resolving Checks
+
+Fine-grained PATs **cannot** grant Checks API access (no Checks permission in the FG PAT UI). Prefer this order every poll:
+
+1. **Try** `gh pr checks <n>` (classic PAT / browser OAuth / GitHub App may succeed).
+2. **On empty / “no checks reported”** → treat as candidate for `—`, then confirm with Actions (step 3). Do not fail.
+3. **On Checks API failure** (`403`, `Resource not accessible by personal access token`, GraphQL `statusCheckRollup` errors) **or** to confirm empty checks → **Actions workaround** (requires fine-grained **Actions: Read**):
+
+```bash
+gh pr view <n> --json headRefOid,headRefName
+# Prefer runs for this PR head SHA (pull_request event when present):
+gh run list --branch <headRefName> --limit 20 \
+  --json databaseId,status,conclusion,event,headSha,workflowName,displayTitle
+# Or:
+gh api "repos/{owner}/{repo}/actions/runs?head_sha=<headRefOid>&per_page=20"
+```
+
+Map Actions runs for that **head SHA** (ignore unrelated branch history):
+
+| Actions observation | Checks column |
+| --- | --- |
+| No workflows in the repo, or no runs for this head SHA | `—` |
+| Any run `queued` / `in_progress` / `waiting` / `pending` | `pending` |
+| All matching runs `completed` + `conclusion=success` (and none failed) | `pass` |
+| Any matching run `conclusion` in `failure` / `cancelled` / `timed_out` / `startup_failure` | `fail` |
+
+Prefer `event=pull_request` runs for the head SHA when both `pull_request` and `push` exist. Do **not** require the post-merge `push` to `main` run to finish before deleting the feature branch — only the PR-head CI gate matters.
+
+If Actions is also 403, report that in the table footnote, keep Checks as `pending` until readable or the user grants **Actions: Read** / switches auth — do **not** invent `pass`.
+
 ## Watch / poll
 
 ```bash
 gh pr view <n> --json state,mergedAt,url,headRefOid,headRefName
-gh pr checks <n>   # empty / no checks → Checks column is — ; not a failure
+gh pr checks <n>   # empty → confirm via Actions; 403 → Actions workaround (above)
 ```
 
 - **Print the table early** (Sequence step 5) before the first sleep.
@@ -120,6 +150,8 @@ If unauthenticated, `gh auth login -h github.com -p ssh -w`. Keep ansible `GITHU
 - Use `git branch -D` unless the ready gate already passed (MERGED + Checks=`pass`|`—`, or NO_PR + ancestor-of-`origin/main`)
 - Proceed on a dirty working tree for that repo
 - Treat missing Actions / empty `gh pr checks` as a failure
+- Treat Checks API 403 as hard failure without trying the Actions workaround
+- Invent Checks=`pass` when neither Checks nor Actions can be read
 - Treat Checks=`fail` as ready — wait until Checks=`pass` or Status=`CLOSED`
 - Mark MERGED+fail or MERGED+pending as ready (including via ancestor-of-`main` after squash)
 - Use ancestor-of-`origin/main` alone to delete a branch that has an associated PR with Checks=`fail`/`pending`
@@ -138,6 +170,7 @@ If unauthenticated, `gh auth login -h github.com -p ssh -w`. Keep ansible `GITHU
 - Prefer `git branch -d` first; fall back to `-D` only when `-d` fails after a passed MERGED-PR ready gate (squash-merge)
 - Confirm ready classification before deleting: MERGED + Checks=`pass`|`—`, or NO_PR + ancestor-of-`origin/main`
 - Show `—` in Checks when a repo has no Actions; continue without failing
+- On Checks API 403 / inaccessible rollup, resolve Checks via Actions runs for the PR head SHA
 - Sync `main` with `--ff-only` before reporting done
 - Report skipped branches and stopped repos with a clear reason
 
@@ -149,6 +182,8 @@ If unauthenticated, `gh auth login -h github.com -p ssh -w`. Keep ansible `GITHU
 | Checks=`pending` | Wait set — do not delete yet (even if already MERGED) |
 | Checks=`fail` | Wait set — show `fail`; wait until Checks=`pass` or Status=`CLOSED`; do not treat merge-of-fail as ready |
 | Checks empty / no Actions | Checks=`—`; do not fail; classify by PR Status only |
+| `gh pr checks` 403 / statusCheckRollup inaccessible | Fall back to Actions runs for head SHA (see **Resolving Checks**) |
+| Actions also 403 / unreadable | Keep Checks=`pending`; ask for Actions: Read or other auth; do not invent `pass` |
 | Status=`MERGED` and Checks=`pass` or `—` | Ready set — eligible to delete when wait set empty |
 | Status=`MERGED` and Checks=`fail` or `pending` | Wait set — do not delete until checks pass (or timeout STOP) |
 | Status=`CLOSED` (unmerged) | Skip set — do not wait; do not delete; do not block other rows |
