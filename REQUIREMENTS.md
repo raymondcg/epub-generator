@@ -1,11 +1,11 @@
 # REQUIREMENTS — epub-generator
 
-**Version:** 1.9.0  
-**Last verified against codebase:** 2026-12-09
+**Version:** 1.12.0  
+**Last verified against codebase:** 2026-12-16
 
 ## BLUF
 
-Generator builds one EPUB per request from a Postgres `generate_snapshots` row plus caller-supplied cover bytes. It does not mount bookdb, does not read `books` or `chapters`, and does not use Redis. Startup requires `EPUB_STACK_SCHEMA_VERSION=1.2.0`. Volume splitting and chapter cleanup belong to the orchestrator. A missing snapshot is 404, including temp-style ids (`__v`, `__gen`, `__vN_pK`) with no canonical-book fallback. Null optional book metadata (`translator`, `editor`, `subject`, `description`, chapter titles) is treated as empty string so FreeMarker does not 500. After zip, in-memory chapter bodies and FreeMarker zip-map strings are cleared before EpubCheck; the HTTP result keeps slim `EpubCheckReportDto` counts (not `CustomReport`/`MasterReport`).
+Generator builds one EPUB per request from a Postgres `generate_snapshots` row plus caller-supplied cover bytes. It does not mount bookdb, does not read `books` or `chapters`, and does not use Redis. Startup requires `EPUB_STACK_SCHEMA_VERSION=1.3.0`. Volume splitting and chapter cleanup belong to the orchestrator. A missing snapshot is 404, including temp-style ids (`__v`, `__gen`, `__vN_pK`) with no canonical-book fallback. Null optional book metadata (`translator`, `editor`, `subject`, `description`, chapter titles) is treated as empty string so FreeMarker does not 500. After zip, in-memory chapter bodies and FreeMarker zip-map strings are cleared before EpubCheck; the HTTP result keeps slim `EpubCheckReportDto` counts (not `CustomReport`/`MasterReport`). Each chapter is its own `chapter_{volume}_{sequence}.xhtml`; prose is XML-escaped/`<p>`-wrapped with `<table>` islands left unescaped. Preface includes last-read link (from `currentChapter`, including `(stubbed)` matches) and chapter progress counts.
 
 ## Generate API
 
@@ -24,16 +24,19 @@ Generator builds one EPUB per request from a Postgres `generate_snapshots` row p
 
 ## Chapter rendering
 
+- One XHTML file per chapter (`OEBPS/chapter_{volume}_{sequence}.xhtml`); OPF/TOC/nav list those hrefs (no single `content.xhtml`).
 - Headings / TOC entries use **`${chapter.title}` only** (no sequence prefix); null title → empty.
-- Anchors: `chapter_${volumeSequence}_${chapterSequence}` (defaults `1` / `0` when missing).
-- JSON: `chapterSequence` with `@JsonAlias("chapterNumber")`; `volumeSequence`, `update`, `contentHash` accepted on chapter objects.
+- Anchors: `chapter_${volumeSequence}_${chapterSequence}` (defaults `1` / index when missing).
+- Body: prose is XML-escaped and wrapped in `<p>`; only `<table>…</table>` islands stay unescaped (so bare `&` in prose does not break EpubCheck).
+- JSON: `chapterSequence` with `@JsonAlias("chapterNumber")`; `volumeSequence`, `update`, `contentHash`, `sourceUnavailable`, book `currentChapter` accepted.
+- Preface (`preface_001.xhtml`): last chapter read (matches original or `(stubbed)` titles; otherwise `(not in this EPUB)` / not set) plus counts (total, with body, flagged update, source-unavailable-without-kept-body).
 - Preface/OPF/cover templates use FreeMarker defaults (`!""`) for optional author/translator/editor/subject/description.
 
 ## Persistence
 
 - Read-only `SELECT` of `generate_snapshots.payload` by `snapshot_key`.
 - Datasource from `DB_*`. `ddl-auto` is `none`. Liquibase is disabled.
-- `EPUB_STACK_SCHEMA_VERSION` must be `1.2.0` or the process refuses to start.
+- `EPUB_STACK_SCHEMA_VERSION` must be `1.3.0` or the process refuses to start.
 - Reports remain in-memory (`epub.report-store`) as slim DTOs (counts + messages), not full EpubCheck report graphs.
 
 ## Logging
@@ -46,6 +49,9 @@ Actuator exposes `/actuator/health` (probes enabled) and `/actuator/prometheus` 
 
 ## Appendix B — history
 
+- **1.12.0 (2026-12-16):** Escape/wrap prose around table islands; last-read matches `(stubbed)` titles; drop always-zero without-body preface line; remove unused `content.ftl`.
+- **1.11.0 (2026-12-16):** One XHTML per chapter; unescaped table HTML; preface last-read + progress counts; accept `currentChapter` / `sourceUnavailable`.
+- **1.10.0 (2026-12-16):** Stack schema pin `1.3.0` (aligned with Liquibase through `008-chapter-updated`).
 - **1.9.0 (2026-12-09):** Expose `/actuator/prometheus` via `micrometer-registry-prometheus` for JVM/GC metrics.
 - **1.8.0 (2026-12-09):** Spring Boot Actuator health endpoint for compose healthchecks; image installs `curl`.
 - **1.7.0 (2026-12-09):** `EPUB_STACK_SCHEMA_VERSION=1.2.0` refuses startup on a mismatch.

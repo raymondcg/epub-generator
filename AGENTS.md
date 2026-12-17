@@ -6,12 +6,12 @@
 - Update this file after your task completes (incremental updates only for relevant changes)
 
 ## Last Updated
-- **Date**: 2026-12-10T01:35:00Z
-- **Task**: Actuator health for compose
+- **Date**: 2026-12-16T00:00:00Z
+- **Task**: Pass 2 one-XHTML-per-chapter + preface
 - **Developer**: AI Agent
 
 ## Description
-Long-lived Spring Boot service that loads a generate snapshot from Postgres by `bookId` (`generate_snapshots.snapshot_key`), accepts a cover image multipart, builds and EpubCheck-validates a single EPUB in memory, and exposes the latest validation report per book id (FIFO + TTL slim DTO). After zip, chapter bodies and FreeMarker zip-map strings are cleared before EpubCheck; `GenerationResult` keeps `EpubCheckReportDto` counts, not `CustomReport`. Missing snapshots, including `__v` / `__gen` / `__vN_pK`, are 404 with no canonical-book fallback. FreeMarker renders **chapter title only** (anchors `chapter_{volume}_{sequence}`). POST `/api/v1/epub` returns EPUB bytes with `X-EpubCheck-*` headers. Canonical persistence and volume splitting belong to callers (orchestrator). Actuator exposes `/actuator/health` (compose healthchecks) and `/actuator/prometheus` (Micrometer JVM/GC).
+Long-lived Spring Boot service that loads a generate snapshot from Postgres by `bookId` (`generate_snapshots.snapshot_key`), accepts a cover image multipart, builds and EpubCheck-validates a single EPUB in memory, and exposes the latest validation report per book id (FIFO + TTL slim DTO). After zip, chapter bodies and FreeMarker zip-map strings are cleared before EpubCheck; `GenerationResult` keeps `EpubCheckReportDto` counts, not `CustomReport`. Missing snapshots, including `__v` / `__gen` / `__vN_pK`, are 404 with no canonical-book fallback. FreeMarker renders **one XHTML per chapter** (`chapter_{volume}_{sequence}.xhtml`; title-only headings; prose escaped/`<p>`-wrapped with table islands unescaped). Preface lists last-read (`currentChapter`, including `(stubbed)` matches) and chapter progress counts. POST `/api/v1/epub` returns EPUB bytes with `X-EpubCheck-*` headers. Canonical persistence and volume splitting belong to callers (orchestrator). Actuator exposes `/actuator/health` (compose healthchecks) and `/actuator/prometheus` (Micrometer JVM/GC).
 
 ## Technology Stack
 - Java 25, Maven multi-module
@@ -41,7 +41,7 @@ epub-generator-build/          # root aggregator POM
 
 **Prerequisites:** JDK 25+, Maven 3.9+, Podman (or Docker) for image smoke
 
-**Environment Setup:** Defaults in `epub-generator/src/main/resources/application.yml` (`DB_HOST`/`DB_PORT`/`DB_NAME`/`DB_USERNAME`/`DB_PASSWORD`, `EPUB_STACK_SCHEMA_VERSION` must be `1.2.0`, multipart limits, `epub.report-store.*`). The orchestrator must have written `generate_snapshots` for the requested id. Compose may mount `log4j2.xml` via `LOGGING_CONFIG` (`monitorInterval=300`). Compose heap is `-Xmx512m` with container limit `768m`. There is no Redis.
+**Environment Setup:** Defaults in `epub-generator/src/main/resources/application.yml` (`DB_HOST`/`DB_PORT`/`DB_NAME`/`DB_USERNAME`/`DB_PASSWORD`, `EPUB_STACK_SCHEMA_VERSION` must be `1.3.0`, multipart limits, `epub.report-store.*`). The orchestrator must have written `generate_snapshots` for the requested id. Compose may mount `log4j2.xml` via `LOGGING_CONFIG` (`monitorInterval=300`). Compose heap is `-Xmx512m` with container limit `768m`. There is no Redis.
 
 **Setup Commands:**
 1. **Install / build:** `mvn --batch-mode --errors --fail-at-end --show-version clean install`

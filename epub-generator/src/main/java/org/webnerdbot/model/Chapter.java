@@ -26,6 +26,7 @@ public class Chapter implements Comparable<Chapter> {
     private String url;
     private String contentHash;
     private boolean update;
+    private boolean sourceUnavailable;
 
     public Chapter() {
         super();
@@ -95,9 +96,18 @@ public class Chapter implements Comparable<Chapter> {
         this.update = update;
     }
 
+    public boolean isSourceUnavailable() {
+        return sourceUnavailable;
+    }
+
+    public void setSourceUnavailable( boolean sourceUnavailable ) {
+        this.sourceUnavailable = sourceUnavailable;
+    }
+
     @Override
     public int hashCode() {
-        return Objects.hash( body, chapterSequence, contentHash, id, title, update, url, volumeSequence );
+        return Objects.hash( body, chapterSequence, contentHash, id, sourceUnavailable, title, update, url,
+                volumeSequence );
     }
 
     @Override
@@ -111,7 +121,8 @@ public class Chapter implements Comparable<Chapter> {
         Chapter other = (Chapter) obj;
         return Objects.equals( body, other.body ) && Objects.equals( chapterSequence, other.chapterSequence )
                 && Objects.equals( contentHash, other.contentHash ) && Objects.equals( id, other.id )
-                && Objects.equals( title, other.title ) && update == other.update && Objects.equals( url, other.url )
+                && sourceUnavailable == other.sourceUnavailable && Objects.equals( title, other.title )
+                && update == other.update && Objects.equals( url, other.url )
                 && Objects.equals( volumeSequence, other.volumeSequence );
     }
 

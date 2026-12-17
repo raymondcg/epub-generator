@@ -50,11 +50,13 @@ public class GeneratorTest {
         GenerationResult result = generatorService.generateEpub( book, cover );
 
         assertTrue( result.epubBytes().length > 100 );
-        assertEquals( "ancientgodlymonarch.epub", result.epubFileName() );
+        assertEquals( "Ancient_Godly_Monarch.epub", result.epubFileName() );
         assertReportClean( result.report() );
 
         String toc = readEpubEntry( result.epubBytes(), "OEBPS/toc.xhtml" );
-        assertTrue( toc.contains( "content.xhtml#chapter_1_1" ) );
+        assertTrue( toc.contains( "chapter_1_1.xhtml" ) );
+        assertTrue( epubContainsEntry( result.epubBytes(), "OEBPS/chapter_1_1.xhtml" ) );
+        assertFalse( epubContainsEntry( result.epubBytes(), "OEBPS/content.xhtml" ) );
 
         assertTrue( epubContainsEntry( result.epubBytes(), "OEBPS/images/" + book.getBookIdString() + ".jpg" ) );
         assertTrue( customReportStore.get( book.getBookIdString() ).isPresent() );
@@ -73,8 +75,63 @@ public class GeneratorTest {
         book.getChapters().add( empty );
 
         GenerationResult result = generatorService.generateEpub( book, loadSampleCover() );
-        String content = readEpubEntry( result.epubBytes(), "OEBPS/content.xhtml" );
-        assertFalse( content.contains( "Empty" ) );
+        assertFalse( epubContainsEntry( result.epubBytes(), "OEBPS/chapter_1_99.xhtml" ) );
+        String toc = readEpubEntry( result.epubBytes(), "OEBPS/toc.xhtml" );
+        assertFalse( toc.contains( "Empty" ) );
+    }
+
+    @DisplayName("table markup is emitted unescaped; prose stays escaped")
+    @Test
+    public void preservesTableMarkupInChapterXhtml() throws Exception {
+        Book book = loadSampleBook();
+        book.getChapters().get( 0 ).setBody( "Tom & Jerry\n<table><tr><td>Stat</td><td>10</td></tr></table>\nOutro" );
+
+        GenerationResult result = generatorService.generateEpub( book, loadSampleCover() );
+        String chapter = readEpubEntry( result.epubBytes(), "OEBPS/chapter_1_1.xhtml" );
+        assertTrue( chapter.contains( "<table>" ) );
+        assertTrue( chapter.contains( "<td>Stat</td>" ) );
+        assertFalse( chapter.contains( "&lt;table" ) );
+        assertTrue( chapter.contains( "Tom &amp; Jerry" ) );
+        assertFalse( chapter.contains( "Tom & Jerry" ) );
+        assertTrue( chapter.contains( "<p>Tom &amp; Jerry</p>" ) );
+    }
+
+    @DisplayName("last-read matches stubbed chapter titles from orchestrator")
+    @Test
+    public void lastReadMatchesStubbedTitle() throws Exception {
+        Book book = loadSampleBook();
+        String original = book.getChapters().get( 0 ).getTitle();
+        book.setCurrentChapter( original );
+        book.getChapters().get( 0 ).setTitle( original + " (stubbed)" );
+        book.getChapters().get( 0 ).setSourceUnavailable( true );
+
+        GenerationResult result = generatorService.generateEpub( book, loadSampleCover() );
+        String preface = readEpubEntry( result.epubBytes(), "OEBPS/preface_001.xhtml" );
+        assertTrue( preface.contains( "chapter_1_1.xhtml" ) );
+        assertFalse( preface.contains( "(not in this EPUB)" ) );
+        assertFalse( preface.contains( "Chapters without a body" ) );
+    }
+
+    @DisplayName("preface lists last-read and chapter progress counts")
+    @Test
+    public void prefaceIncludesProgress() throws Exception {
+        Book book = loadSampleBook();
+        book.setCurrentChapter( book.getChapters().get( 0 ).getTitle() );
+        Chapter unavailable = new Chapter();
+        unavailable.setVolumeSequence( 1 );
+        unavailable.setChapterSequence( 50 );
+        unavailable.setTitle( "Missing Source" );
+        unavailable.setSourceUnavailable( true );
+        unavailable.setBody(
+                "This chapter is no longer available from the original source. Consider buying \"x\" on Amazon." );
+        book.getChapters().add( unavailable );
+
+        GenerationResult result = generatorService.generateEpub( book, loadSampleCover() );
+        String preface = readEpubEntry( result.epubBytes(), "OEBPS/preface_001.xhtml" );
+        assertTrue( preface.contains( "Reading progress" ) );
+        assertTrue( preface.contains( "Last chapter read:" ) );
+        assertTrue( preface.contains( "chapter_1_1.xhtml" ) );
+        assertTrue( preface.contains( "Source unavailable (no body): 1" ) );
     }
 
     @DisplayName("book without id or title is rejected")
