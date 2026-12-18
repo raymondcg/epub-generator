@@ -40,10 +40,11 @@ Ceilings, not reservations. pgAdmin and monitoring (cAdvisor / Prometheus / Graf
 | epub-generator | 128m | 512m | 768m | EPUB bytes and EpubCheck stay on the heap |
 | html-caller | 64m | 256m | 384m | One HTML response |
 | postgres | — | `shared_buffers=64MB` | 512m | Leave RAM for the JVMs |
+| postgres-exporter | — | — | 48m | Postgres metrics for Prometheus (`:9187`) |
 | gateway | — | — | 64m | nginx |
-| pgadmin | — | — | 256m | Always on; gateway `/pgadmin/` |
-| prometheus | — | — | 192m | Scrapes `/actuator/prometheus` + cAdvisor |
+| pgadmin | — | — | 224m | Always on; gateway `/pgadmin/` |
+| prometheus | — | — | 192m | Scrapes `/actuator/prometheus`, cAdvisor, and postgres-exporter |
 | grafana | — | — | 192m | Gateway `/monitor/` |
-| cadvisor | — | — | 128m | Container CPU/mem metrics |
+| cadvisor | — | — | 112m | Container CPU/mem metrics |
 
 Those ceilings sum to **3840m** and leave about 250MB for the OS and page cache.

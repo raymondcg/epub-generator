@@ -26,7 +26,7 @@ Ship current work: ensure the default base is `main`, auto-create a feature bran
 8. **Commit** — only when the tree is dirty (or became dirty from Bugbot fixes). Stage specific files (original plan + Bugbot fix files; never `git add -A` / `git add .`); commit with approved message. Keep feature-branch history as committed — do **not** soft-reset, squash locally, or rewrite history before push. If the tree is clean and the branch is already ahead of `main`, skip commit.
    - **Attribution check (required after every new commit, before push):** run `git log -1 --format=%B`. If the message contains `Co-authored-by: Cursor` / `cursoragent@cursor.com` / `Made-with: Cursor` / `Generated with Cursor`, strip those trailers with a **local** `git commit --amend` of that just-created, **unpushed** commit only (same tree, message otherwise unchanged). Do not amend commits that are already on the remote. Prefer keeping Cursor Settings → Source Control / Git & PRs → Attribution (Commit + PR) off, and `~/.cursor/cli-config.json` → `attribution.attributeCommitsToAgent` / `attributePRsToAgent` = `false`, so injection does not happen.
 9. **Push** — `git push origin <branch>` (or `-u origin <branch>` on first push). Never `--force` / `--force-with-lease` for squash.
-10. **Auth** — before calling `gh`, use keyring/`gh auth` + SSH git (see **GitHub auth** below). Do **not** map `GITHUB_PAT` into `GH_TOKEN`.
+10. **Auth** — before calling `gh`, use keyring/`gh auth` + HTTPS git (see **GitHub auth** below). Do **not** map `GITHUB_PAT` into `GH_TOKEN`.
 11. **PR** — always create or update a PR to `main` (see **Open or update PR** below). Ensure squash is the only allowed merge method (see **Squash-only merge**).
 12. **Output** — commit SHA(s) (if any) and PR URL. **Recommend** invoking `@cleanup-commit` only after a **successful** PR open/update (a PR URL was reported). If `gh pr create` / PR update fails, report the failure and **do not** recommend `@cleanup-commit`. Do **not** run `@cleanup-commit` automatically as part of this skill.
 
@@ -99,10 +99,10 @@ Resolve `{owner}/{repo}` from `gh repo view --json nameWithOwner -q .nameWithOwn
 
 ## GitHub auth
 
-Prefer **SSH for git** and **keyring OAuth for `gh` API**. Do **not** export `GITHUB_PAT` (or ansible `.env` PATs) into `GH_TOKEN` — that overrides keyring and forces HTTPS PAT auth.
+Prefer **HTTPS for git** and **keyring auth for `gh` API** (`gh auth setup-git` / Git Credential Manager). Do **not** export `GITHUB_PAT` (or ansible `.env` PATs) into `GH_TOKEN` — that overrides keyring.
 
-1. Remotes should be SSH (`git@github.com:OWNER/REPO.git`), not `https://github.com/...`.
-2. `gh config set git_protocol ssh`
+1. Remotes should be HTTPS (`https://github.com/OWNER/REPO.git`), not `git@github.com:...`.
+2. `gh config set git_protocol https`
 3. Before `gh` calls, clear env overrides so keyring wins:
 
 macOS/Linux (zsh/bash):
@@ -110,7 +110,7 @@ macOS/Linux (zsh/bash):
 ```bash
 unset GH_TOKEN GITHUB_PAT
 gh auth status
-# expect: Logged in … (keyring), Git operations protocol: ssh
+# expect: Logged in … (keyring), Git operations protocol: https
 ```
 
 Windows (PowerShell):
@@ -119,10 +119,10 @@ Windows (PowerShell):
 Remove-Item Env:GH_TOKEN -ErrorAction SilentlyContinue
 Remove-Item Env:GITHUB_PAT -ErrorAction SilentlyContinue
 gh auth status
-# expect: Logged in … (keyring), Git operations protocol: ssh
+# expect: Logged in … (keyring), Git operations protocol: https
 ```
 
-If `gh auth status` fails with no keyring login, run `gh auth login -h github.com -p ssh -w` once (browser OAuth + SSH). `GITHUB_PAT` remains for Pi/ansible container git only — never for local `gh` / `git push`.
+If `gh auth status` fails with no keyring login, run `gh auth login -h github.com -p https -w` once (keyring + HTTPS). `GITHUB_PAT` remains for Pi/ansible container git only — never for local `gh` / `git push`.
 
 ## Hard rules
 
@@ -181,7 +181,7 @@ Include breaking changes and related issues when applicable. No AI attribution.
 | Clean tree but ahead of `main` | Skip commit; still MERGED/CLOSED gate; if completed PR, new branch + cherry-pick; then Bugbot; push; open/update PR |
 | `gh pr create` fails | Report error; do not recommend `@cleanup-commit` |
 | `gh` missing | `brew install gh` or install GitHub CLI |
-| `gh` not authenticated | Unset `GH_TOKEN`/`GITHUB_PAT`, then `gh auth login -h github.com -p ssh -w` (keyring). Do not map ansible `GITHUB_PAT` into `GH_TOKEN` |
+| `gh` not authenticated | Unset `GH_TOKEN`/`GITHUB_PAT`, then `gh auth login -h github.com -p https -w` (keyring). Do not map ansible `GITHUB_PAT` into `GH_TOKEN` |
 | Squash-only API fails | Warn user; still create/update PR; merges to `main` must use squash |
 | Branch PR is `MERGED` or `CLOSED` | Do not `gh pr edit` / report that URL as the ship target. New branch from `origin/main` + cherry-pick new commits + `gh pr create` |
 | `gh pr view` succeeds but `state` ≠ `OPEN` | Same as MERGED/CLOSED — completed PRs are not updatable for new work |

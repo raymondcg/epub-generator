@@ -11,7 +11,7 @@ This skill never merges, approves, or closes PRs — viewing and polling only.
 
 ## Sequence
 
-1. **Auth** — before calling `gh`, use keyring/`gh auth` + SSH git (see **GitHub auth** below). Do **not** map `GITHUB_PAT` into `GH_TOKEN`.
+1. **Auth** — before calling `gh`, use keyring/`gh auth` + HTTPS git (see **GitHub auth** below). Do **not** map `GITHUB_PAT` into `GH_TOKEN`.
 2. **Scope** — for each git repo in the workspace (or those the user named): default candidate = the **current branch** if it is not `main`. Do **not** auto-include every local `feat/*` `fix/*` `chore/*` `docs/*` branch. Include additional matching locals only when the user names them or asks to clean all merged locals. Do **not** filter with `git branch --merged origin/main` (squash merges leave tips that are not ancestors of `main`).
 3. **Look up PRs (read-only)** — for each candidate, find the associated PR via `gh pr view` / `gh pr list --head` (OPEN, MERGED, or CLOSED). Never change PR state.
 4. **Working tree** — if the working tree is dirty, STOP that repo (do not discard uncommitted work). Do this **before** the watch loop. Repo-level STOP also applies later if `main` sync fails.
@@ -119,7 +119,7 @@ Delete only when the row is **ready**:
 
 ## GitHub auth
 
-Same as `commit`: **SSH for git**, **keyring OAuth for `gh` API**. Do **not** map `GITHUB_PAT` into `GH_TOKEN`.
+Same as `commit`: **HTTPS for git**, **keyring auth for `gh` API**. Do **not** map `GITHUB_PAT` into `GH_TOKEN`.
 
 macOS/Linux (zsh/bash):
 
@@ -136,7 +136,7 @@ Remove-Item Env:GITHUB_PAT -ErrorAction SilentlyContinue
 gh auth status
 ```
 
-If unauthenticated, `gh auth login -h github.com -p ssh -w`. Keep ansible `GITHUB_PAT` for Pi container git only.
+If unauthenticated, `gh auth login -h github.com -p https -w`. Keep ansible `GITHUB_PAT` for Pi container git only.
 
 ## Hard rules
 
@@ -193,6 +193,6 @@ If unauthenticated, `gh auth login -h github.com -p ssh -w`. Keep ansible `GITHU
 | `git pull --ff-only` fails | STOP — resolve divergence on `main` before deleting branches |
 | `git branch -d` fails after MERGED gate | Use `git branch -D` (squash-merge); do not ask again |
 | Watch timeout with non-empty wait set | STOP — leave last table; do not delete wait-set branches |
-| `gh` not authenticated | Unset `GH_TOKEN`/`GITHUB_PAT`, then `gh auth login -h github.com -p ssh -w` |
+| `gh` not authenticated | Unset `GH_TOKEN`/`GITHUB_PAT`, then `gh auth login -h github.com -p https -w` |
 | Remote branch already gone | Skip remote delete; still delete local if present |
 | No candidate feature branches | Report nothing to clean; leave repo on `main` after sync if already there |
