@@ -9,7 +9,7 @@ public final class StackSchema {
     /**
      * Matches Liquibase through changeset {@code 007-chapter-source-unavailable}.
      */
-    public static final String VERSION = "1.3.0";
+    public static final String VERSION = "1.4.0";
 
     /**
      * Resolved from {@code EPUB_STACK_SCHEMA_VERSION}.
