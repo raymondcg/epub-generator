@@ -1,11 +1,11 @@
 # REQUIREMENTS — epub-generator
 
-**Version:** 1.12.0  
-**Last verified against codebase:** 2026-12-16
+**Version:** 1.13.0  
+**Last verified against codebase:** 2026-12-18
 
 ## BLUF
 
-Generator builds one EPUB per request from a Postgres `generate_snapshots` row plus caller-supplied cover bytes. It does not mount bookdb, does not read `books` or `chapters`, and does not use Redis. Startup requires `EPUB_STACK_SCHEMA_VERSION=1.3.0`. Volume splitting and chapter cleanup belong to the orchestrator. A missing snapshot is 404, including temp-style ids (`__v`, `__gen`, `__vN_pK`) with no canonical-book fallback. Null optional book metadata (`translator`, `editor`, `subject`, `description`, chapter titles) is treated as empty string so FreeMarker does not 500. After zip, in-memory chapter bodies and FreeMarker zip-map strings are cleared before EpubCheck; the HTTP result keeps slim `EpubCheckReportDto` counts (not `CustomReport`/`MasterReport`). Each chapter is its own `chapter_{volume}_{sequence}.xhtml`; prose is XML-escaped/`<p>`-wrapped with `<table>` islands left unescaped. Preface includes last-read link (from `currentChapter`, including `(stubbed)` matches) and chapter progress counts.
+Generator builds one EPUB per request from a Postgres `generate_snapshots` row plus caller-supplied cover bytes. It does not mount bookdb, does not read `books` or `chapters`, and does not use Redis. Startup requires `EPUB_STACK_SCHEMA_VERSION=1.4.0`. Volume splitting and chapter cleanup belong to the orchestrator. A missing snapshot is 404, including temp-style ids (`__v`, `__gen`, `__vN_pK`) with no canonical-book fallback. Null optional book metadata (`translator`, `editor`, `subject`, `description`, chapter titles) is treated as empty string so FreeMarker does not 500. After zip, in-memory chapter bodies and FreeMarker zip-map strings are cleared before EpubCheck; the HTTP result keeps slim `EpubCheckReportDto` counts (not `CustomReport`/`MasterReport`). Each chapter is its own `chapter_{volume}_{sequence}.xhtml`; prose is XML-escaped/`<p>`-wrapped with `<table>` islands left unescaped. Preface includes last-read link (from `currentChapter`, including `(stubbed)` matches) and chapter progress counts.
 
 ## Generate API
 
@@ -36,7 +36,7 @@ Generator builds one EPUB per request from a Postgres `generate_snapshots` row p
 
 - Read-only `SELECT` of `generate_snapshots.payload` by `snapshot_key`.
 - Datasource from `DB_*`. `ddl-auto` is `none`. Liquibase is disabled.
-- `EPUB_STACK_SCHEMA_VERSION` must be `1.3.0` or the process refuses to start.
+- `EPUB_STACK_SCHEMA_VERSION` must be `1.4.0` or the process refuses to start.
 - Reports remain in-memory (`epub.report-store`) as slim DTOs (counts + messages), not full EpubCheck report graphs.
 
 ## Logging
@@ -49,6 +49,7 @@ Actuator exposes `/actuator/health` (probes enabled) and `/actuator/prometheus` 
 
 ## Appendix B — history
 
+- **1.13.0 (2026-12-18):** Stack schema pin `1.4.0` (aligned with Liquibase through `009-drop-pending-host`).
 - **1.12.0 (2026-12-16):** Escape/wrap prose around table islands; last-read matches `(stubbed)` titles; drop always-zero without-body preface line; remove unused `content.ftl`.
 - **1.11.0 (2026-12-16):** One XHTML per chapter; unescaped table HTML; preface last-read + progress counts; accept `currentChapter` / `sourceUnavailable`.
 - **1.10.0 (2026-12-16):** Stack schema pin `1.3.0` (aligned with Liquibase through `008-chapter-updated`).

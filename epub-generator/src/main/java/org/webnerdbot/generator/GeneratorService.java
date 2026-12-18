@@ -180,7 +180,8 @@ public class GeneratorService {
 
     /**
      * Escape and paragraph-wrap prose; leave safelisted {@code
-     * <table>
+     *
+    <table>
      * } islands unescaped.
      */
     static String renderChapterBodyHtml( String body ) {
