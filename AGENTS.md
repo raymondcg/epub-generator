@@ -7,7 +7,7 @@
 
 ## Last Updated
 - **Date**: 2026-12-18T00:00:00Z
-- **Task**: Stack schema pin 1.4.0
+- **Task**: Stack schema pin 1.5.0
 - **Developer**: AI Agent
 
 ## Description
@@ -41,7 +41,7 @@ epub-generator-build/          # root aggregator POM
 
 **Prerequisites:** JDK 25+, Maven 3.9+, Podman (or Docker) for image smoke
 
-**Environment Setup:** Defaults in `epub-generator/src/main/resources/application.yml` (`DB_HOST`/`DB_PORT`/`DB_NAME`/`DB_USERNAME`/`DB_PASSWORD`, `EPUB_STACK_SCHEMA_VERSION` must be `1.4.0`, multipart limits, `epub.report-store.*`). The orchestrator must have written `generate_snapshots` for the requested id. Compose may mount `log4j2.xml` via `LOGGING_CONFIG` (`monitorInterval=300`). Compose heap is `-Xmx512m` with container limit `768m`. There is no Redis.
+**Environment Setup:** Defaults in `epub-generator/src/main/resources/application.yml` (`DB_HOST`/`DB_PORT`/`DB_NAME`/`DB_USERNAME`/`DB_PASSWORD`, `EPUB_STACK_SCHEMA_VERSION` must be `1.5.0`, multipart limits, `epub.report-store.*`). The orchestrator must have written `generate_snapshots` for the requested id. Compose may mount `log4j2.xml` via `LOGGING_CONFIG` (`monitorInterval=300`). Compose heap is `-Xmx512m` with container limit `768m`. There is no Redis.
 
 **Setup Commands:**
 1. **Install / build:** `mvn --batch-mode --errors --fail-at-end --show-version clean install`
