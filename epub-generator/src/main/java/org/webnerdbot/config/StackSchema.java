@@ -7,9 +7,9 @@ package org.webnerdbot.config;
 public final class StackSchema {
 
     /**
-     * Matches Liquibase through changeset {@code 011-drop-import-state}.
+     * Matches Liquibase through changeset {@code 012-toc-match-tracking}.
      */
-    public static final String VERSION = "1.5.0";
+    public static final String VERSION = "1.6.0";
 
     /**
      * Resolved from {@code EPUB_STACK_SCHEMA_VERSION}.
