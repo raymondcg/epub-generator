@@ -49,6 +49,8 @@ public class CommonConfig {
         cfg.setClassForTemplateLoading( TemplateCreation.class, "/templates" );
         cfg.setDefaultEncoding( "UTF-8" );
         cfg.setLocale( Locale.US );
+        // OPF id/idref and chapter hrefs must stay NCName-safe; locale grouping (e.g. 1,000) breaks EpubCheck.
+        cfg.setNumberFormat( "computer" );
         cfg.setTemplateExceptionHandler( TemplateExceptionHandler.RETHROW_HANDLER );
         return new TemplateCreation( cfg );
     }

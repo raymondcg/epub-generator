@@ -19,7 +19,7 @@
 				<li class="toc-Preface-rw" id="toc-preface_001"><a
 					href="preface_001.xhtml">Key Contributors</a></li>
 				<#list chapters as chapter>
-				<li><a href="chapter_${chapter.volumeSequence!1}_${(chapter.chapterSequence)!(chapter?index + 1)}.xhtml">${(chapter.title!"")?html}</a></li>
+				<li><a href="chapter_${(chapter.volumeSequence!1)?c}_${((chapter.chapterSequence)!(chapter?index + 1))?c}.xhtml">${(chapter.title!"")?html}</a></li>
 				</#list>
 				<li><a href="copyright.xhtml">Copyright Page</a></li>
 			</ol>
@@ -32,7 +32,7 @@
 				<li><a epub:type="cover" href="cover.xhtml">Cover</a></li>
 				<li><a epub:type="toc" href="#toc">Table of Contents</a></li>
 				<#if chapters?has_content>
-				<li><a epub:type="bodymatter" href="chapter_${chapters[0].volumeSequence!1}_${(chapters[0].chapterSequence)!1}.xhtml">Begin
+				<li><a epub:type="bodymatter" href="chapter_${(chapters[0].volumeSequence!1)?c}_${((chapters[0].chapterSequence)!1)?c}.xhtml">Begin
 						Reading</a></li>
 				</#if>
 				<li><a epub:type="copyright-page" href="copyright.xhtml">Copyright

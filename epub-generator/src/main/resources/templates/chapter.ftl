@@ -8,7 +8,7 @@
     <body>
         <section class="body-rw Chapter-rw" epub:type="bodymatter chapter">
             <header>
-                <h1 id="chapter_${chapter.volumeSequence!1}_${(chapter.chapterSequence)!1}" class="chapter">${(chapter.title!"")?html}</h1>
+                <h1 id="chapter_${(chapter.volumeSequence!1)?c}_${((chapter.chapterSequence)!1)?c}" class="chapter">${(chapter.title!"")?html}</h1>
             </header>
             <div class="chapter-body">
 ${renderedBody}
