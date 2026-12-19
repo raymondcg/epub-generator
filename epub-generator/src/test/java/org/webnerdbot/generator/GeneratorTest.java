@@ -62,6 +62,24 @@ public class GeneratorTest {
         assertTrue( customReportStore.get( book.getBookIdString() ).isPresent() );
     }
 
+    @DisplayName("chapter sequences >= 1000 stay ungrouped in OPF id/href (EpubCheck NCName)")
+    @Test
+    public void highChapterSequenceKeepsComputerNumberFormat() throws Exception {
+        Book book = loadSampleBook();
+        book.getChapters().get( 0 ).setChapterSequence( 1001 );
+        book.getChapters().get( 0 ).setVolumeSequence( 2 );
+
+        GenerationResult result = generatorService.generateEpub( book, loadSampleCover() );
+        assertReportClean( result.report() );
+
+        String opf = readEpubEntry( result.epubBytes(), "OEBPS/content.opf" );
+        assertTrue( opf.contains( "id=\"chapter_2_1001\"" ) );
+        assertTrue( opf.contains( "idref=\"chapter_2_1001\"" ) );
+        assertTrue( opf.contains( "href=\"chapter_2_1001.xhtml\"" ) );
+        assertFalse( opf.contains( "chapter_2_1,001" ) );
+        assertTrue( epubContainsEntry( result.epubBytes(), "OEBPS/chapter_2_1001.xhtml" ) );
+    }
+
     @DisplayName("empty chapter bodies are skipped")
     @Test
     public void skipsEmptyChapterBodies() throws Exception {

@@ -1,7 +1,7 @@
 # REQUIREMENTS — epub-generator
 
-**Version:** 1.15.0  
-**Last verified against codebase:** 2026-12-18
+**Version:** 1.15.1  
+**Last verified against codebase:** 2026-12-19
 
 ## BLUF
 
@@ -26,7 +26,7 @@ Generator builds one EPUB per request from a Postgres `generate_snapshots` row p
 
 - One XHTML file per chapter (`OEBPS/chapter_{volume}_{sequence}.xhtml`); OPF/TOC/nav list those hrefs (no single `content.xhtml`).
 - Headings / TOC entries use **`${chapter.title}` only** (no sequence prefix); null title → empty.
-- Anchors: `chapter_${volumeSequence}_${chapterSequence}` (defaults `1` / index when missing).
+- Anchors / OPF `id`/`idref` / hrefs: `chapter_${volumeSequence}_${chapterSequence}` (defaults `1` / index when missing). Volume and sequence are rendered with FreeMarker computer number format (no locale grouping) so values ≥ 1000 stay NCName-safe (`chapter_2_1001`, never `chapter_2_1,001`).
 - Body: prose is XML-escaped and wrapped in `<p>`; only `<table>…</table>` islands stay unescaped (so bare `&` in prose does not break EpubCheck).
 - JSON: `chapterSequence` with `@JsonAlias("chapterNumber")`; `volumeSequence`, `update`, `contentHash`, `sourceUnavailable`, book `currentChapter` accepted.
 - Preface (`preface_001.xhtml`): last chapter read (matches original or `(stubbed)` titles; otherwise `(not in this EPUB)` / not set) plus counts (total, with body, flagged update, source-unavailable-without-kept-body).
@@ -49,6 +49,7 @@ Actuator exposes `/actuator/health` (probes enabled) and `/actuator/prometheus` 
 
 ## Appendix B — history
 
+- **1.15.1 (2026-12-19):** FreeMarker computer number format for chapter volume/sequence in OPF/TOC/XHTML ids and hrefs (fixes EpubCheck RSC-005 when sequence ≥ 1000).
 - **1.15.0 (2026-12-18):** Stack schema pin `1.6.0` (aligned with Liquibase through `012-toc-match-tracking`).
 - **1.14.0 (2026-12-18):** Stack schema pin `1.5.0` (aligned with Liquibase through `011-drop-import-state`).
 - **1.13.0 (2026-12-18):** Stack schema pin `1.4.0` (aligned with Liquibase through `009-drop-pending-host`).

@@ -23,7 +23,7 @@
         <item id="style" href="css/style.css" media-type="text/css"/>
         <item id="xpreface_001" href="preface_001.xhtml" media-type="application/xhtml+xml"/>
         <#list chapters as chapter>
-        <item id="chapter_${chapter.volumeSequence!1}_${(chapter.chapterSequence)!(chapter?index + 1)}" href="chapter_${chapter.volumeSequence!1}_${(chapter.chapterSequence)!(chapter?index + 1)}.xhtml" media-type="application/xhtml+xml"/>
+        <item id="chapter_${(chapter.volumeSequence!1)?c}_${((chapter.chapterSequence)!(chapter?index + 1))?c}" href="chapter_${(chapter.volumeSequence!1)?c}_${((chapter.chapterSequence)!(chapter?index + 1))?c}.xhtml" media-type="application/xhtml+xml"/>
         </#list>
     </manifest>
     
@@ -32,7 +32,7 @@
         <itemref idref="toc" linear="yes"/>
         <itemref idref="xpreface_001" linear="yes"/>
         <#list chapters as chapter>
-        <itemref idref="chapter_${chapter.volumeSequence!1}_${(chapter.chapterSequence)!(chapter?index + 1)}" linear="yes"/>
+        <itemref idref="chapter_${(chapter.volumeSequence!1)?c}_${((chapter.chapterSequence)!(chapter?index + 1))?c}" linear="yes"/>
         </#list>
         <itemref idref="copyright" linear="yes"/>
     </spine>
