@@ -143,7 +143,7 @@ public class Chapter implements Comparable<Chapter> {
     }
 
     private static int volumeOrDefault( Integer volume ) {
-        return volume == null || volume < 1 ? 1 : volume;
+        return volume == null || volume < 0 ? 1 : volume;
     }
 
     private static int sequenceOrMax( Integer sequence ) {

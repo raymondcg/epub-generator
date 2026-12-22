@@ -326,7 +326,7 @@ public class GeneratorService {
     }
 
     static String chapterFileName( Chapter chapter ) {
-        int volume = chapter.getVolumeSequence() == null || chapter.getVolumeSequence() < 1 ? 1
+        int volume = chapter.getVolumeSequence() == null || chapter.getVolumeSequence() < 0 ? 1
                 : chapter.getVolumeSequence();
         int sequence = chapter.getChapterSequence() == null ? 1 : chapter.getChapterSequence();
         return "chapter_" + volume + "_" + sequence + ".xhtml";
@@ -340,7 +340,7 @@ public class GeneratorService {
         int seq = 0;
         int index = 0;
         for ( Chapter chapter : chapters ) {
-            int volume = chapter.getVolumeSequence() == null || chapter.getVolumeSequence() < 1 ? 1
+            int volume = chapter.getVolumeSequence() == null || chapter.getVolumeSequence() < 0 ? 1
                     : chapter.getVolumeSequence();
             chapter.setVolumeSequence( volume );
             if ( chapter.getChapterSequence() == null ) {
@@ -366,7 +366,7 @@ public class GeneratorService {
     private static boolean hasDuplicateSequence( List<Chapter> chapters, int index, int volume, Integer sequence ) {
         for ( int i = 0; i < index; i++ ) {
             Chapter prior = chapters.get( i );
-            int priorVolume = prior.getVolumeSequence() == null || prior.getVolumeSequence() < 1 ? 1
+            int priorVolume = prior.getVolumeSequence() == null || prior.getVolumeSequence() < 0 ? 1
                     : prior.getVolumeSequence();
             if ( priorVolume == volume && Objects.equals( prior.getChapterSequence(), sequence ) ) {
                 return true;
