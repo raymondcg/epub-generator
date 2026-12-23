@@ -3,7 +3,9 @@ package org.webnerdbot.book;
 import java.io.IOException;
 import java.util.Optional;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.webnerdbot.metrics.GeneratorMetrics;
 import org.webnerdbot.model.Book;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -17,10 +19,18 @@ public class BookCacheReader {
 
     private final SnapshotPayloadSource snapshotPayloadSource;
     private final ObjectMapper objectMapper;
+    private final GeneratorMetrics generatorMetrics;
 
     public BookCacheReader( SnapshotPayloadSource snapshotPayloadSource, ObjectMapper objectMapper ) {
+        this( snapshotPayloadSource, objectMapper, GeneratorMetrics.noop() );
+    }
+
+    @Autowired
+    public BookCacheReader( SnapshotPayloadSource snapshotPayloadSource, ObjectMapper objectMapper,
+            GeneratorMetrics generatorMetrics ) {
         this.snapshotPayloadSource = snapshotPayloadSource;
         this.objectMapper = objectMapper;
+        this.generatorMetrics = generatorMetrics == null ? GeneratorMetrics.noop() : generatorMetrics;
     }
 
     /**
@@ -32,14 +42,19 @@ public class BookCacheReader {
         if ( bookId == null || bookId.isBlank() ) {
             return Optional.empty();
         }
-        String json = snapshotPayloadSource.findPayload( bookId );
-        if ( json == null || json.isBlank() ) {
-            return Optional.empty();
-        }
+        long startedNs = generatorMetrics.start();
         try {
-            return Optional.of( objectMapper.readValue( json, Book.class ) );
-        } catch ( IOException ex ) {
-            throw new IllegalStateException( "Failed to deserialize generate snapshot " + bookId, ex );
+            String json = snapshotPayloadSource.findPayload( bookId );
+            if ( json == null || json.isBlank() ) {
+                return Optional.empty();
+            }
+            try {
+                return Optional.of( objectMapper.readValue( json, Book.class ) );
+            } catch ( IOException ex ) {
+                throw new IllegalStateException( "Failed to deserialize generate snapshot " + bookId, ex );
+            }
+        } finally {
+            generatorMetrics.record( "snapshot", startedNs );
         }
     }
 
