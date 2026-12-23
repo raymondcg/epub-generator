@@ -35,6 +35,9 @@ epub:
   report-store:
     max-entries: 400
     ttl: PT1H
+  generator:
+    # single (default): one OEBPS/content.xhtml. Override EPUB_GENERATOR_CONTENT_LAYOUT=per-chapter for one XHTML per chapter.
+    content-layout: ${EPUB_GENERATOR_CONTENT_LAYOUT:single}
 
 management:
   endpoints:
@@ -49,3 +52,5 @@ management:
     distribution:
       percentiles-histogram:
         http.server.requests: true
+      maximum-expected-value:
+        http.server.requests: 10m

@@ -39,19 +39,26 @@ public class GeneratorService {
     private final FileHelper fileHelper;
     private final CustomReportStore customReportStore;
     private final GeneratorMetrics generatorMetrics;
+    private final ContentLayout contentLayout;
 
     public GeneratorService( TemplateCreation templateCreation, FileHelper fileHelper,
             CustomReportStore customReportStore ) {
-        this( templateCreation, fileHelper, customReportStore, GeneratorMetrics.noop() );
+        this( templateCreation, fileHelper, customReportStore, GeneratorMetrics.noop(), ContentLayout.SINGLE );
     }
 
     @Autowired
     public GeneratorService( TemplateCreation templateCreation, FileHelper fileHelper,
             CustomReportStore customReportStore, GeneratorMetrics generatorMetrics ) {
+        this( templateCreation, fileHelper, customReportStore, generatorMetrics, ContentLayout.SINGLE );
+    }
+
+    public GeneratorService( TemplateCreation templateCreation, FileHelper fileHelper,
+            CustomReportStore customReportStore, GeneratorMetrics generatorMetrics, ContentLayout contentLayout ) {
         this.templateCreation = templateCreation;
         this.fileHelper = fileHelper;
         this.customReportStore = customReportStore;
         this.generatorMetrics = generatorMetrics == null ? GeneratorMetrics.noop() : generatorMetrics;
+        this.contentLayout = contentLayout == null ? ContentLayout.SINGLE : contentLayout;
     }
 
     /**
@@ -127,9 +134,13 @@ public class GeneratorService {
         zipContentsCompress.put( "OEBPS/preface_001.xhtml",
                 createPreface( author, translator, editor, chapters, currentChapter ) );
         zipContentsCompress.put( "OEBPS/copyright.xhtml", createCopyright( bookTitle, author ) );
-        for ( Chapter chapter : chapters ) {
-            String href = chapterFileName( chapter );
-            zipContentsCompress.put( "OEBPS/" + href, createChapter( chapter ) );
+        if ( contentLayout.perChapter() ) {
+            for ( Chapter chapter : chapters ) {
+                String href = chapterFileName( chapter );
+                zipContentsCompress.put( "OEBPS/" + href, createChapter( chapter ) );
+            }
+        } else {
+            zipContentsCompress.put( "OEBPS/content.xhtml", createContent( bookTitle, chapters ) );
         }
 
         byte[] epubBytes;
@@ -187,6 +198,7 @@ public class GeneratorService {
     private String createTocHtml( List<Chapter> chapters ) {
         Map<String, Object> input = new HashMap<>();
         input.put( "chapters", chapters );
+        input.put( "perChapter", contentLayout.perChapter() );
         return templateCreation.createString( input, "toc.ftl" );
     }
 
@@ -195,6 +207,20 @@ public class GeneratorService {
         input.put( "chapter", chapter );
         input.put( "renderedBody", renderChapterBodyHtml( chapter.getBody() ) );
         return templateCreation.createString( input, "chapter.ftl" );
+    }
+
+    private String createContent( String bookTitle, List<Chapter> chapters ) {
+        List<Map<String, Object>> renderedChapters = new ArrayList<>();
+        for ( Chapter chapter : chapters ) {
+            Map<String, Object> item = new HashMap<>();
+            item.put( "chapter", chapter );
+            item.put( "renderedBody", renderChapterBodyHtml( chapter.getBody() ) );
+            renderedChapters.add( item );
+        }
+        Map<String, Object> input = new HashMap<>();
+        input.put( "bookTitle", blankToEmpty( bookTitle ) );
+        input.put( "renderedChapters", renderedChapters );
+        return templateCreation.createString( input, "content.ftl" );
     }
 
     /**
@@ -281,6 +307,7 @@ public class GeneratorService {
         input.put( "coverFileName", coverFileName );
         input.put( "coverMediaType", coverMediaType );
         input.put( "chapters", chapters );
+        input.put( "perChapter", contentLayout.perChapter() );
         return templateCreation.createString( input, "bookopf.ftl" );
     }
 
@@ -326,7 +353,7 @@ public class GeneratorService {
         return templateCreation.createString( input, "preface_001.ftl" );
     }
 
-    static void putLastRead( Map<String, Object> input, List<Chapter> chapters, String currentChapter ) {
+    void putLastRead( Map<String, Object> input, List<Chapter> chapters, String currentChapter ) {
         if ( currentChapter == null || currentChapter.isBlank() ) {
             return;
         }
@@ -337,7 +364,7 @@ public class GeneratorService {
             if ( title.equalsIgnoreCase( needle ) || withoutStub.equalsIgnoreCase( needle )
                     || title.equalsIgnoreCase( needle + " (stubbed)" )
                     || needle.equalsIgnoreCase( title + " (stubbed)" ) ) {
-                input.put( "lastReadHref", chapterFileName( chapter ) );
+                input.put( "lastReadHref", chapterHref( chapter ) );
                 input.put( "lastReadLabel", title.isBlank() ? needle : title );
                 return;
             }
@@ -370,11 +397,22 @@ public class GeneratorService {
         return templateCreation.createString( input, "container.ftl" );
     }
 
+    String chapterHref( Chapter chapter ) {
+        if ( contentLayout.perChapter() ) {
+            return chapterFileName( chapter );
+        }
+        return "content.xhtml#" + chapterAnchor( chapter );
+    }
+
     static String chapterFileName( Chapter chapter ) {
+        return chapterAnchor( chapter ) + ".xhtml";
+    }
+
+    static String chapterAnchor( Chapter chapter ) {
         int volume = chapter.getVolumeSequence() == null || chapter.getVolumeSequence() < 0 ? 1
                 : chapter.getVolumeSequence();
         int sequence = chapter.getChapterSequence() == null ? 1 : chapter.getChapterSequence();
-        return "chapter_" + volume + "_" + sequence + ".xhtml";
+        return "chapter_" + volume + "_" + sequence;
     }
 
     /**

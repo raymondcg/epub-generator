@@ -17,7 +17,7 @@ import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import freemarker.template.TemplateExceptionHandler;
 
 @Configuration
-@EnableConfigurationProperties(ReportStoreProperties.class)
+@EnableConfigurationProperties({ ReportStoreProperties.class, GeneratorProperties.class })
 public class CommonConfig {
 
     @Bean
@@ -29,8 +29,10 @@ public class CommonConfig {
 
     @Bean
     public GeneratorService generatorService( TemplateCreation templateCreation, FileHelper fileHelper,
-            CustomReportStore customReportStore, GeneratorMetrics generatorMetrics ) {
-        return new GeneratorService( templateCreation, fileHelper, customReportStore, generatorMetrics );
+            CustomReportStore customReportStore, GeneratorMetrics generatorMetrics,
+            GeneratorProperties generatorProperties ) {
+        return new GeneratorService( templateCreation, fileHelper, customReportStore, generatorMetrics,
+                generatorProperties.resolvedContentLayout() );
     }
 
     @Bean
