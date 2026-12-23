@@ -10,12 +10,12 @@ public class ReportStoreProperties {
     /**
      * Maximum number of EpubCheck reports retained in memory. Oldest entries are evicted when exceeded.
      */
-    private int maxEntries = 100;
+    private int maxEntries = 400;
 
     /**
      * Time-to-live for retained reports.
      */
-    private Duration ttl = Duration.ofMinutes( 15 );
+    private Duration ttl = Duration.ofHours( 1 );
 
     public int getMaxEntries() {
         return maxEntries;

@@ -15,7 +15,7 @@ public class CustomReportStore {
     private final Map<String, TimedReport> reports;
 
     public CustomReportStore( int maxEntries ) {
-        this( maxEntries, Duration.ofMinutes( 15 ) );
+        this( maxEntries, Duration.ofHours( 1 ) );
     }
 
     public CustomReportStore( int maxEntries, Duration ttl ) {

@@ -194,4 +194,14 @@ public class EpubControllerTest {
         mockMvc.perform( get( "/api/v1/epub/reports" ).param( "bookId", "missing" ) )
                 .andExpect( status().isNotFound() );
     }
+
+    @DisplayName("GET report by apostrophe bookId uses the raw snapshot key")
+    @Test
+    void reportByApostropheId() throws Exception {
+        EpubCheckReportDto dto = new EpubCheckReportDto();
+        dto.setBookId( "asoldier'slife__gen" );
+        when( customReportStore.get( eq( "asoldier'slife__gen" ) ) ).thenReturn( Optional.of( dto ) );
+        mockMvc.perform( get( "/api/v1/epub/reports" ).param( "bookId", "asoldier'slife__gen" ) )
+                .andExpect( status().isOk() ).andExpect( jsonPath( "$.bookId" ).value( "asoldier'slife__gen" ) );
+    }
 }
