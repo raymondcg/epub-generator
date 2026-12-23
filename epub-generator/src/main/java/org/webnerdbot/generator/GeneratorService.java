@@ -60,8 +60,8 @@ public class GeneratorService {
         if ( rawBookId == null || rawBookId.isBlank() ) {
             throw new IllegalArgumentException( "Book id is required" );
         }
-        String bookId = PathTokens.safeToken( rawBookId, "book" );
-        book.setId( bookId );
+        String snapshotKey = rawBookId.trim();
+        String pathToken = PathTokens.safeToken( snapshotKey, "book" );
         if ( coverBytes == null || coverBytes.length == 0 ) {
             throw new IllegalArgumentException( "Cover image is required" );
         }
@@ -78,36 +78,37 @@ public class GeneratorService {
         }
         Collections.sort( chapters );
         assignMissingSequences( chapters );
+        fillBlankChapterTitles( chapters );
 
-        String title = book.getTitle() != null ? book.getTitle() : bookId;
+        String title = book.getTitle() != null ? XmlChars.stripIllegal( book.getTitle() ) : snapshotKey;
         String currentChapter = book.getCurrentChapter();
         book.setChapters( List.of() );
-        GenerationResult result = createEpub( chapters, book.getCrawldate(), bookId, title, book.getAuthor(),
-                book.getTranslator(), book.getEditor(), book.getPublisher(), book.getSubject(), book.getDescription(),
-                currentChapter, coverBytes, coverFormat );
+        GenerationResult result = createEpub( chapters, book.getCrawldate(), snapshotKey, pathToken, title,
+                book.getAuthor(), book.getTranslator(), book.getEditor(), book.getPublisher(), book.getSubject(),
+                book.getDescription(), currentChapter, coverBytes, coverFormat );
 
-        customReportStore.put( bookId, result.report() );
+        customReportStore.put( snapshotKey, result.report() );
         return result;
     }
 
-    private GenerationResult createEpub( List<Chapter> chapters, LocalDate crawlDate, String bookIdString,
-            String bookTitle, String author, String translator, String editor, String publisher, String subject,
-            String description, String currentChapter, byte[] coverBytes, CoverFormat coverFormat ) {
+    private GenerationResult createEpub( List<Chapter> chapters, LocalDate crawlDate, String snapshotKey,
+            String pathToken, String bookTitle, String author, String translator, String editor, String publisher,
+            String subject, String description, String currentChapter, byte[] coverBytes, CoverFormat coverFormat ) {
         Instant start = Instant.now();
-        String normalizedName = PathTokens.safeToken(
-                bookTitle == null ? "" : bookTitle.replaceAll( "[\\\\/:*?\"<>|]", "" ).strip(), bookIdString );
+        String normalizedName = PathTokens
+                .safeToken( bookTitle == null ? "" : bookTitle.replaceAll( "[\\\\/:*?\"<>|]", "" ).strip(), pathToken );
         CustomReport customReport = new CustomReport( normalizedName );
         LOGGER.info( "{} ePub -- Started", bookTitle );
 
         String epubFileName = normalizedName + ".epub";
-        String coverFileName = coverFormat.fileName( bookIdString );
+        String coverFileName = coverFormat.fileName( pathToken );
 
         Map<String, String> zipContentsNotCompressed = new HashMap<>();
         zipContentsNotCompressed.put( "mimetype", "application/epub+zip" );
 
         Map<String, String> zipContentsCompress = new HashMap<>();
         zipContentsCompress.put( "META-INF/container.xml", createContainerXml() );
-        zipContentsCompress.put( "OEBPS/content.opf", createOpf( crawlDate, bookIdString, bookTitle, author, publisher,
+        zipContentsCompress.put( "OEBPS/content.opf", createOpf( crawlDate, pathToken, bookTitle, author, publisher,
                 subject, description, chapters, coverFileName, coverFormat.getMediaType() ) );
         zipContentsCompress.put( "OEBPS/toc.xhtml", createTocHtml( chapters ) );
         zipContentsCompress.put( "OEBPS/css/style.css", getStyleSheet() );
@@ -135,7 +136,7 @@ public class GeneratorService {
 
         LOGGER.info( "{} ePub -- created", bookTitle );
         customReport = validateEpub( bookTitle, epubFileName, epubBytes, customReport, start );
-        EpubCheckReportDto reportDto = new EpubCheckReportDto( bookIdString, customReport );
+        EpubCheckReportDto reportDto = new EpubCheckReportDto( snapshotKey, customReport );
         return new GenerationResult( epubBytes, epubFileName, reportDto );
     }
 
@@ -179,35 +180,42 @@ public class GeneratorService {
     }
 
     /**
-     * Escape and paragraph-wrap prose; leave safelisted {@code
+     * Escape and paragraph-wrap prose; XHTML-normalize {@code
      *
     <table>
-     * } islands unescaped.
+     * } islands and lift them out of {@code
+     *
+    <p>
+     * }.
      */
     static String renderChapterBodyHtml( String body ) {
         if ( body == null || body.isBlank() ) {
             return "<p></p>";
         }
-        if ( !body.toLowerCase().contains( "<table" ) ) {
-            return wrapParagraphs( escapeXml( body ) );
+        String stripped = XmlChars.stripIllegal( body );
+        if ( !stripped.toLowerCase().contains( "<table" ) ) {
+            return wrapParagraphs( escapeXml( stripped ) );
         }
         List<String> tables = new ArrayList<>();
-        Matcher matcher = TABLE_ISLAND.matcher( body );
+        Matcher matcher = TABLE_ISLAND.matcher( stripped );
         StringBuffer sb = new StringBuffer();
         while ( matcher.find() ) {
             String marker = "__EPUB_GEN_TABLE_" + tables.size() + "__";
-            tables.add( matcher.group() );
+            tables.add( XhtmlTables.toXhtml( matcher.group() ) );
             matcher.appendReplacement( sb, Matcher.quoteReplacement( marker ) );
         }
         matcher.appendTail( sb );
         String withMarkers = wrapParagraphs( escapeXml( sb.toString() ) );
         for ( int i = 0; i < tables.size(); i++ ) {
             String marker = "__EPUB_GEN_TABLE_" + i + "__";
+            String table = tables.get( i );
             // Prefer replacing a whole paragraph so tables are not nested under <p>.
-            withMarkers = withMarkers.replace( "<p>" + marker + "</p>", tables.get( i ) );
-            withMarkers = withMarkers.replace( marker, tables.get( i ) );
+            withMarkers = withMarkers.replace( "<p>" + marker + "</p>", table );
+            if ( withMarkers.contains( marker ) ) {
+                withMarkers = withMarkers.replace( marker, "</p>" + table + "<p>" );
+            }
         }
-        return withMarkers;
+        return withMarkers.replace( "<p></p>", "" );
     }
 
     private static String wrapParagraphs( String escaped ) {
@@ -215,7 +223,26 @@ public class GeneratorService {
     }
 
     private static String escapeXml( String raw ) {
-        return raw.replace( "&", "&amp;" ).replace( "<", "&lt;" ).replace( ">", "&gt;" ).replace( "\"", "&quot;" );
+        String stripped = XmlChars.stripIllegal( raw );
+        return stripped.replace( "&", "&amp;" ).replace( "<", "&lt;" ).replace( ">", "&gt;" ).replace( "\"", "&quot;" );
+    }
+
+    /**
+     * Blank titles fail EpubCheck {@code title} and nav text rules. Use {@code Chapter {sequence}} instead.
+     */
+    static void fillBlankChapterTitles( List<Chapter> chapters ) {
+        if ( chapters == null ) {
+            return;
+        }
+        for ( Chapter chapter : chapters ) {
+            String title = chapter.getTitle() == null ? "" : XmlChars.stripIllegal( chapter.getTitle() ).strip();
+            if ( title.isBlank() ) {
+                int sequence = chapter.getChapterSequence() == null ? 1 : chapter.getChapterSequence();
+                chapter.setTitle( "Chapter " + sequence );
+            } else {
+                chapter.setTitle( title );
+            }
+        }
     }
 
     private String createOpf( LocalDate crawlDate, String bookIdString, String title, String author, String publisher,

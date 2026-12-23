@@ -180,6 +180,72 @@ public class GeneratorTest {
 
         GenerationResult result = generatorService.generateEpub( book, loadSampleCover() );
         assertTrue( result.epubBytes().length > 100 );
+        String chapter = readEpubEntry( result.epubBytes(), "OEBPS/chapter_1_1.xhtml" );
+        assertTrue( chapter.contains( "Chapter 1" ) );
+        String toc = readEpubEntry( result.epubBytes(), "OEBPS/toc.xhtml" );
+        assertTrue( toc.contains( "Chapter 1" ) );
+    }
+
+    @DisplayName("apostrophe snapshot id stores the report under the raw key")
+    @Test
+    public void apostropheSnapshotIdKeepsRawReportKey() throws Exception {
+        Book book = loadSampleBook();
+        book.setId( "asoldier'slife__gen" );
+
+        GenerationResult result = generatorService.generateEpub( book, loadSampleCover() );
+        assertReportClean( result.report() );
+        assertEquals( "asoldier'slife__gen", result.report().getBookId() );
+        assertTrue( customReportStore.get( "asoldier'slife__gen" ).isPresent() );
+        assertTrue( customReportStore.get( "asoldier_slife__gen" ).isEmpty() );
+        assertTrue( epubContainsEntry( result.epubBytes(), "OEBPS/images/asoldier_slife__gen.jpg" ) );
+    }
+
+    @DisplayName("blank chapter title uses Chapter {sequence} and stays EpubCheck-clean")
+    @Test
+    public void blankChapterTitleUsesFallback() throws Exception {
+        Book book = loadSampleBook();
+        book.getChapters().get( 0 ).setTitle( "  " );
+        book.getChapters().get( 0 ).setChapterSequence( 7 );
+
+        GenerationResult result = generatorService.generateEpub( book, loadSampleCover() );
+        assertReportClean( result.report() );
+        String chapter = readEpubEntry( result.epubBytes(), "OEBPS/chapter_1_7.xhtml" );
+        assertTrue( chapter.contains( "<title>Chapter 7</title>" ) );
+        assertTrue( chapter.contains( ">Chapter 7</h1>" ) );
+        String toc = readEpubEntry( result.epubBytes(), "OEBPS/toc.xhtml" );
+        assertTrue( toc.contains( ">Chapter 7</a>" ) );
+    }
+
+    @DisplayName("table HTML with br, hr, and nbsp is XHTML and EpubCheck-clean")
+    @Test
+    public void tableIslandsAreNormalizedToXhtml() throws Exception {
+        Book book = loadSampleBook();
+        book.getChapters().get( 0 )
+                .setBody( "Intro\n<table><tr><td>a<br>b&nbsp;c</td></tr><tr><td><hr></td></tr></table>\nOutro" );
+
+        GenerationResult result = generatorService.generateEpub( book, loadSampleCover() );
+        assertReportClean( result.report() );
+        String chapter = readEpubEntry( result.epubBytes(), "OEBPS/chapter_1_1.xhtml" );
+        assertTrue( chapter.contains( "<table" ) );
+        assertFalse( chapter.contains( "&nbsp;" ) );
+        assertTrue( chapter.contains( "<br />" ) || chapter.contains( "<br/>" ) );
+        assertTrue( chapter.contains( "<hr />" ) || chapter.contains( "<hr/>" ) );
+        assertFalse( chapter.contains( "<p><table" ) );
+    }
+
+    @DisplayName("illegal XML characters in the body are stripped before EpubCheck")
+    @Test
+    public void illegalXmlCharactersAreStripped() throws Exception {
+        Book book = loadSampleBook();
+        book.getChapters().get( 0 ).setBody( "left\u000Bright&#xb;still\u000Cend" );
+
+        GenerationResult result = generatorService.generateEpub( book, loadSampleCover() );
+        assertReportClean( result.report() );
+        String chapter = readEpubEntry( result.epubBytes(), "OEBPS/chapter_1_1.xhtml" );
+        assertFalse( chapter.contains( "\u000B" ) );
+        assertFalse( chapter.contains( "\u000C" ) );
+        assertTrue( chapter.contains( "left" ) );
+        assertTrue( chapter.contains( "end" ) );
     }
 
     @DisplayName("report store keeps latest report per book id")

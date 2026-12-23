@@ -43,7 +43,7 @@ spring:
 
 epub:
   report-store:
-    max-entries: 100           # in-memory EpubCheck reports; oldest evicted when exceeded
+    max-entries: 400           # in-memory EpubCheck reports; oldest evicted when exceeded
 ```
 
 Override via Spring external config or env (e.g. `DB_HOST`, `DB_USERNAME`, `DB_PASSWORD`, `EPUB_STACK_SCHEMA_VERSION`, `SPRING_SERVLET_MULTIPART_MAX_FILE_SIZE`, `EPUB_REPORT_STORE_MAX_ENTRIES`). Blank database settings or a schema version other than `1.7.0` refuse startup. There is no Redis.
@@ -100,7 +100,7 @@ curl -sS "http://localhost:8080/api/v1/epub/reports"
 curl -sS "http://localhost:8080/api/v1/epub/reports?bookId=ancientgodlymonarch"
 ```
 
-Reports are in-memory only (lost on restart). Only the latest report per book id is kept. The store is capped by `epub.report-store.max-entries` (oldest entries evicted).
+Reports are in-memory only (lost on restart). Only the latest report per raw snapshot/request id is kept, including ids with apostrophes. The store is capped by `epub.report-store.max-entries` (default 400; oldest entries evicted) with TTL `PT1H`.
 
 ## Book JSON structure
 
