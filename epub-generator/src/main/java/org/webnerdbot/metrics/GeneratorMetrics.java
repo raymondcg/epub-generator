@@ -1,5 +1,6 @@
 package org.webnerdbot.metrics;
 
+import java.time.Duration;
 import java.util.concurrent.TimeUnit;
 
 import org.springframework.stereotype.Component;
@@ -30,7 +31,7 @@ public class GeneratorMetrics {
 
     public void record( String phase, long startedNs ) {
         Timer.builder( "epub.generator.duration" ).tag( "phase", phase == null ? "unknown" : phase )
-                .publishPercentileHistogram().register( registry )
+                .publishPercentileHistogram().maximumExpectedValue( Duration.ofMinutes( 10 ) ).register( registry )
                 .record( Math.max( 0L, System.nanoTime() - startedNs ), TimeUnit.NANOSECONDS );
     }
 }

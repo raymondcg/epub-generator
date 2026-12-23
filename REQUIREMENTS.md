@@ -1,11 +1,11 @@
 # REQUIREMENTS — epub-generator
 
-**Version:** 1.18.0   
+**Version:** 1.19.0   
 **Last verified against codebase:** 2026-12-23
 
 ## BLUF
 
-Generator builds one EPUB per request from a Postgres `generate_snapshots` row plus caller-supplied cover bytes. It does not mount bookdb, does not read `books` or `chapters`, and does not use Redis. Startup requires `EPUB_STACK_SCHEMA_VERSION=1.7.0`. Volume `0` is kept (not rewritten to `1`). Volume splitting and chapter cleanup belong to the orchestrator. A missing snapshot is 404, including temp-style ids (`__v`, `__gen`, `__vN_pK`) with no canonical-book fallback. Null optional book metadata (`translator`, `editor`, `subject`, `description`) is treated as empty string so FreeMarker does not 500. Blank chapter titles become `Chapter {sequence}`. After zip, in-memory chapter bodies and FreeMarker zip-map strings are cleared before EpubCheck; the HTTP result keeps slim `EpubCheckReportDto` counts (not `CustomReport`/`MasterReport`). Each chapter is its own `chapter_{volume}_{sequence}.xhtml`; prose is XML-escaped/`<p>`-wrapped and `<table>` islands are XHTML-normalized. Reports are stored and looked up under the raw snapshot/request id. Preface includes last-read link (from `currentChapter`, including `(stubbed)` matches) and chapter progress counts.
+Generator builds one EPUB per request from a Postgres `generate_snapshots` row plus caller-supplied cover bytes. It does not mount bookdb, does not read `books` or `chapters`, and does not use Redis. Startup requires `EPUB_STACK_SCHEMA_VERSION=1.7.0`. Volume `0` is kept (not rewritten to `1`). Volume splitting and chapter cleanup belong to the orchestrator. A missing snapshot is 404, including temp-style ids (`__v`, `__gen`, `__vN_pK`) with no canonical-book fallback. Null optional book metadata (`translator`, `editor`, `subject`, `description`) is treated as empty string so FreeMarker does not 500. Blank chapter titles become `Chapter {sequence}`. After zip, in-memory chapter bodies and FreeMarker zip-map strings are cleared before EpubCheck; the HTTP result keeps slim `EpubCheckReportDto` counts (not `CustomReport`/`MasterReport`). Default packaging (`EPUB_GENERATOR_CONTENT_LAYOUT=single`) puts every chapter in one `OEBPS/content.xhtml` document (`<section>` per chapter with id `chapter_{volume}_{sequence}`); OPF/TOC/nav hrefs point at that file. Override `EPUB_GENERATOR_CONTENT_LAYOUT=per-chapter` to emit one `chapter_{volume}_{sequence}.xhtml` per chapter. Prose is XML-escaped/`<p>`-wrapped and `<table>` islands are XHTML-normalized. Reports are stored and looked up under the raw snapshot/request id. Preface includes last-read link (from `currentChapter`, including `(stubbed)` matches) and chapter progress counts.
 
 ## Generate API
 
@@ -24,9 +24,10 @@ Generator builds one EPUB per request from a Postgres `generate_snapshots` row p
 
 ## Chapter rendering
 
-- One XHTML file per chapter (`OEBPS/chapter_{volume}_{sequence}.xhtml`); OPF/TOC/nav list those hrefs (no single `content.xhtml`).
-- Headings / TOC entries use **`${chapter.title}` only** (no sequence prefix). Null or blank titles become `Chapter {sequence}` so `<title>` and nav anchors stay non-empty.
-- Anchors / OPF `id`/`idref` / hrefs: `chapter_${volumeSequence}_${chapterSequence}` (defaults `1` / index when missing). Volume and sequence are rendered with FreeMarker computer number format (no locale grouping) so values ≥ 1000 stay NCName-safe (`chapter_2_1001`, never `chapter_2_1,001`).
+- Default `EPUB_GENERATOR_CONTENT_LAYOUT=single`: one spine document `OEBPS/content.xhtml` holds every included chapter as a `<section>` with id `chapter_{volume}_{sequence}`. OPF manifest/spine list a single `content` item. TOC hrefs are `content.xhtml#chapter_…`; landmarks Begin Reading points at `content.xhtml`. Preface last-read href is `content.xhtml#chapter_{volume}_{sequence}`.
+- Override `EPUB_GENERATOR_CONTENT_LAYOUT=per-chapter`: one XHTML file per chapter (`OEBPS/chapter_{volume}_{sequence}.xhtml`); OPF/TOC/nav/preface hrefs use those files. Unknown layout values refuse startup.
+- Headings / TOC entries use **`${chapter.title}` only** (no sequence prefix). Null or blank titles become `Chapter {sequence}` so nav anchors stay non-empty. The content document `<title>` is the book/window title.
+- Anchors / TOC fragment ids: `chapter_${volumeSequence}_${chapterSequence}` (defaults `1` / index when missing). Volume and sequence are rendered with FreeMarker computer number format (no locale grouping) so values ≥ 1000 stay NCName-safe (`chapter_2_1001`, never `chapter_2_1,001`).
 - Body: prose is XML-escaped and wrapped in `<p>`. `<table>…</table>` islands are normalized to XHTML (`<br />` / `<hr />`, named entities such as `&nbsp;` to numeric, illegal XML characters stripped) and lifted out of `<p>` when needed. Titles and rendered bodies strip XML-illegal characters as a last defense.
 - Reports are stored and fetched with the raw snapshot/request id, including apostrophes. `PathTokens.safeToken` is used only for ZIP, cover, and Content-Disposition paths.
 - JSON: `chapterSequence` with `@JsonAlias("chapterNumber")`; `volumeSequence`, `update`, `contentHash`, `sourceUnavailable`, book `currentChapter` accepted.
@@ -46,10 +47,11 @@ Jar ships `log4j2.xml` with `monitorInterval="300"`. Compose may override via `L
 
 ## Health
 
-Actuator exposes `/actuator/health` (probes enabled) and `/actuator/prometheus` (Micrometer JVM/GC/memory meters plus generator phase timers). Compose healthchecks probe health with `curl` in the image; Prometheus scrapes the prometheus endpoint. `http.server.requests` publishes percentile histograms. `epub.generator.duration` tags `phase=snapshot|render|epubcheck|total`. The existing `Complete in {} ms` INFO log stays.
+Actuator exposes `/actuator/health` (probes enabled) and `/actuator/prometheus` (Micrometer JVM/GC/memory meters plus generator phase timers). Compose healthchecks probe health with `curl` in the image; Prometheus scrapes the prometheus endpoint. `http.server.requests` publishes percentile histograms with `maximum-expected-value` `10m`. `epub.generator.duration` tags `phase=snapshot|render|epubcheck|total` and uses histogram `maximumExpectedValue` of 10 minutes. The existing `Complete in {} ms` INFO log stays.
 
 ## Appendix B — history
 
+- **1.19.0 (2026-12-23):** Restore the pre-1.11 single `content.xhtml` package shape as the default, with `EPUB_GENERATOR_CONTENT_LAYOUT=per-chapter` override. Keep post-split rendering (escaped/wrapped prose, table islands, blank-title fallback), preface last-read/progress, NCName `?c` sequences, volume `0`, illegal XML strip, raw snapshot report keys, and phase timers. Raise generator and HTTP histogram maxima so p95 is not clipped at 30s.
 - **1.18.0 (2026-12-23):** Emit generator snapshot/render/EpubCheck/total timers to Prometheus; enable HTTP percentile histograms. Existing `Complete in {} ms` log stays.
 - **1.17.0 (2026-12-23):** Blank chapter titles fall back to `Chapter {sequence}`; table islands are XHTML-normalized; illegal XML characters are stripped; EpubCheck reports are keyed by the raw snapshot id; report-store default raised to 400 entries / 1 hour.
 - **1.16.0 (2026-12-22):** Stack schema pin `1.7.0` (aligned with Liquibase through `013-chapter-toc-pattern`); keep chapter volume `0` instead of rewriting it to `1`.
