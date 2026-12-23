@@ -14,8 +14,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 import org.apache.commons.io.IOUtils;
 import org.apache.logging.log4j.LogManager;
@@ -33,7 +31,6 @@ public class GeneratorService {
 
     private static final Logger LOGGER = LogManager.getLogger( GeneratorService.class );
     private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern( "yyyy-MM-dd" );
-    private static final Pattern TABLE_ISLAND = Pattern.compile( "(?is)<table\\b[^>]*>.*?</table>" );
 
     private final TemplateCreation templateCreation;
     private final FileHelper fileHelper;
@@ -240,16 +237,13 @@ public class GeneratorService {
         if ( !stripped.toLowerCase().contains( "<table" ) ) {
             return wrapParagraphs( escapeXml( stripped ) );
         }
+        List<String> rawTables = new ArrayList<>();
+        String extracted = XhtmlTables.extractOutermostTables( stripped, rawTables, "__EPUB_GEN_TABLE_" );
         List<String> tables = new ArrayList<>();
-        Matcher matcher = TABLE_ISLAND.matcher( stripped );
-        StringBuffer sb = new StringBuffer();
-        while ( matcher.find() ) {
-            String marker = "__EPUB_GEN_TABLE_" + tables.size() + "__";
-            tables.add( XhtmlTables.toXhtml( matcher.group() ) );
-            matcher.appendReplacement( sb, Matcher.quoteReplacement( marker ) );
+        for ( String rawTable : rawTables ) {
+            tables.add( XhtmlTables.toXhtml( rawTable ) );
         }
-        matcher.appendTail( sb );
-        String withMarkers = wrapParagraphs( escapeXml( sb.toString() ) );
+        String withMarkers = wrapParagraphs( escapeXml( extracted ) );
         for ( int i = 0; i < tables.size(); i++ ) {
             String marker = "__EPUB_GEN_TABLE_" + i + "__";
             String table = tables.get( i );

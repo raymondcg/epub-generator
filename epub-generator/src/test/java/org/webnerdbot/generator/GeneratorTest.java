@@ -241,6 +241,41 @@ public class GeneratorTest {
         assertFalse( chapter.contains( "<p><table" ) );
     }
 
+    @DisplayName("nested lists inside tables are repaired into li and stay EpubCheck-clean")
+    @Test
+    public void nestedTableListsAreRepairedForXhtml() throws Exception {
+        Book book = loadSampleBook();
+        book.getChapters().get( 0 ).setBody(
+                "Intro\n<table><tr><td><ul><ul><li>Treat like high-power weapons.</li></ul></ul></td></tr></table>\nOutro" );
+
+        GenerationResult result = generatorService.generateEpub( book, loadSampleCover() );
+        assertReportClean( result.report() );
+        String chapter = readEpubEntry( result.epubBytes(), "OEBPS/content.xhtml" );
+        assertTrue( chapter.contains( "<table" ) );
+        assertTrue( chapter.contains( "<li>" ) );
+        assertFalse( chapter.contains( "<ul><ul>" ) );
+        assertTrue( chapter.contains( "Treat like high-power weapons." ) );
+        assertFalse( chapter.contains( "<p><table" ) );
+    }
+
+    @DisplayName("nested tables stay intact and EpubCheck-clean")
+    @Test
+    public void nestedTablesStayIntact() throws Exception {
+        Book book = loadSampleBook();
+        book.getChapters().get( 0 ).setBody(
+                "Intro\n<table><tr><td><div><table><tr><td>Inner quote</td></tr></table></div><p>Outer cell</p></td></tr></table>\nOutro" );
+
+        GenerationResult result = generatorService.generateEpub( book, loadSampleCover() );
+        assertReportClean( result.report() );
+        String chapter = readEpubEntry( result.epubBytes(), "OEBPS/content.xhtml" );
+        assertTrue( chapter.contains( "Inner quote" ) );
+        assertTrue( chapter.contains( "Outer cell" ) );
+        assertTrue( chapter.contains( "<table" ) );
+        assertFalse( chapter.contains( "&lt;table" ) );
+        assertFalse( chapter.contains( "&lt;/table" ) );
+        assertFalse( chapter.contains( "<p><table" ) );
+    }
+
     @DisplayName("illegal XML characters in the body are stripped before EpubCheck")
     @Test
     public void illegalXmlCharactersAreStripped() throws Exception {
