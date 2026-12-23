@@ -31,7 +31,7 @@ deploy:
 
 ## EPUB stack budget (4GB Pi, Postgres, no Redis)
 
-Ceilings, not reservations. pgAdmin and monitoring (Prometheus / Grafana / node-exporter / smartctl-exporter) are always on with compose.
+Ceilings, not reservations. pgAdmin and monitoring (Prometheus / Grafana / node-exporter) are always on with compose. SMART is collected by host `smartctl_exporter` on each Pi.
 
 | Service | -Xms | -Xmx | Container limit | Why |
 | --- | --- | --- | --- | --- |
@@ -43,9 +43,8 @@ Ceilings, not reservations. pgAdmin and monitoring (Prometheus / Grafana / node-
 | postgres-exporter | — | — | 48m | Postgres metrics for Prometheus (`:9187`) |
 | gateway | — | — | 64m | nginx |
 | pgadmin | — | — | 224m | Always on; gateway `/pgadmin/` |
-| prometheus | — | — | 192m | Scrapes `/actuator/prometheus`, postgres-exporter, node-exporter, and smartctl-exporter |
+| prometheus | — | — | 192m | Scrapes `/actuator/prometheus`, postgres-exporter, node-exporter, and host SMART exporters |
 | grafana | — | — | 192m | Gateway `/monitor/` |
 | node-exporter | — | — | 48m | Host CPU/memory/disk/filesystem (`:9100`) |
-| smartctl-exporter | — | — | 32m | SMART health (`:9633`) |
 
-Those ceilings sum to **3808m** and leave about 288MB for the OS and page cache.
+Those ceilings sum to **3776m** and leave about 320MB for the OS and page cache. Host `smartctl_exporter` RSS is outside compose ceilings.
