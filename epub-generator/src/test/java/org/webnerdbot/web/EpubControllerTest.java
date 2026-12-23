@@ -33,6 +33,7 @@ import org.webnerdbot.generator.CustomReportStore;
 import org.webnerdbot.generator.EpubCheckReportDto;
 import org.webnerdbot.generator.GenerationResult;
 import org.webnerdbot.generator.GeneratorService;
+import org.webnerdbot.metrics.GeneratorMetrics;
 import org.webnerdbot.model.Book;
 
 @WebMvcTest(controllers = EpubController.class)
@@ -50,6 +51,9 @@ public class EpubControllerTest {
 
     @MockitoBean
     private BookCacheReader bookCacheReader;
+
+    @MockitoBean
+    private GeneratorMetrics generatorMetrics;
 
     private static Book sampleBook() {
         Book book = new Book();

@@ -6,12 +6,12 @@
 - Update this file after your task completes (incremental updates only for relevant changes)
 
 ## Last Updated
-- **Date**: 2026-12-23T00:00:00Z
-- **Task**: Title fallback, table XHTML, raw report keys
+- **Date**: 2026-12-23T14:00:00Z
+- **Task**: Generator phase Prometheus timers
 - **Developer**: AI Agent
 
 ## Description
-Long-lived Spring Boot service that loads a generate snapshot from Postgres by `bookId` (`generate_snapshots.snapshot_key`), accepts a cover image multipart, builds and EpubCheck-validates a single EPUB in memory, and exposes the latest validation report per book id (FIFO + TTL slim DTO). After zip, chapter bodies and FreeMarker zip-map strings are cleared before EpubCheck; `GenerationResult` keeps `EpubCheckReportDto` counts, not `CustomReport`. Missing snapshots, including `__v` / `__gen` / `__vN_pK`, are 404 with no canonical-book fallback. FreeMarker renders **one XHTML per chapter** (`chapter_{volume}_{sequence}.xhtml`; title-only headings with `Chapter {sequence}` when blank; prose escaped/`<p>`-wrapped; table islands XHTML-normalized). EpubCheck reports are stored under the raw snapshot id. Preface lists last-read (`currentChapter`, including `(stubbed)` matches) and chapter progress counts. POST `/api/v1/epub` returns EPUB bytes with `X-EpubCheck-*` headers. Canonical persistence and volume splitting belong to callers (orchestrator). Actuator exposes `/actuator/health` (compose healthchecks) and `/actuator/prometheus` (Micrometer JVM/GC).
+Long-lived Spring Boot service that loads a generate snapshot from Postgres by `bookId` (`generate_snapshots.snapshot_key`), accepts a cover image multipart, builds and EpubCheck-validates a single EPUB in memory, and exposes the latest validation report per book id (FIFO + TTL slim DTO). After zip, chapter bodies and FreeMarker zip-map strings are cleared before EpubCheck; `GenerationResult` keeps `EpubCheckReportDto` counts, not `CustomReport`. Missing snapshots, including `__v` / `__gen` / `__vN_pK`, are 404 with no canonical-book fallback. FreeMarker renders **one XHTML per chapter** (`chapter_{volume}_{sequence}.xhtml`; title-only headings with `Chapter {sequence}` when blank; prose escaped/`<p>`-wrapped; table islands XHTML-normalized). EpubCheck reports are stored under the raw snapshot id. Preface lists last-read (`currentChapter`, including `(stubbed)` matches) and chapter progress counts. POST `/api/v1/epub` returns EPUB bytes with `X-EpubCheck-*` headers. Canonical persistence and volume splitting belong to callers (orchestrator). Actuator exposes `/actuator/health` (compose healthchecks) and `/actuator/prometheus` (Micrometer JVM/GC plus `epub.generator.duration` phases snapshot/render/epubcheck/total).
 
 ## Technology Stack
 - Java 25, Maven multi-module

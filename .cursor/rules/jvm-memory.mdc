@@ -31,7 +31,7 @@ deploy:
 
 ## EPUB stack budget (4GB Pi, Postgres, no Redis)
 
-Ceilings, not reservations. pgAdmin and monitoring (cAdvisor / Prometheus / Grafana) are always on with compose.
+Ceilings, not reservations. pgAdmin and monitoring (Prometheus / Grafana / node-exporter / smartctl-exporter) are always on with compose.
 
 | Service | -Xms | -Xmx | Container limit | Why |
 | --- | --- | --- | --- | --- |
@@ -43,8 +43,9 @@ Ceilings, not reservations. pgAdmin and monitoring (cAdvisor / Prometheus / Graf
 | postgres-exporter | — | — | 48m | Postgres metrics for Prometheus (`:9187`) |
 | gateway | — | — | 64m | nginx |
 | pgadmin | — | — | 224m | Always on; gateway `/pgadmin/` |
-| prometheus | — | — | 192m | Scrapes `/actuator/prometheus`, cAdvisor, and postgres-exporter |
+| prometheus | — | — | 192m | Scrapes `/actuator/prometheus`, postgres-exporter, node-exporter, and smartctl-exporter |
 | grafana | — | — | 192m | Gateway `/monitor/` |
-| cadvisor | — | — | 112m | Container CPU/mem metrics |
+| node-exporter | — | — | 48m | Host CPU/memory/disk/filesystem (`:9100`) |
+| smartctl-exporter | — | — | 32m | SMART health (`:9633`) |
 
-Those ceilings sum to **3840m** and leave about 250MB for the OS and page cache.
+Those ceilings sum to **3808m** and leave about 288MB for the OS and page cache.

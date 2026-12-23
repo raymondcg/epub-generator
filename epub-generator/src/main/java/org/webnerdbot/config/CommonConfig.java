@@ -9,6 +9,7 @@ import org.webnerdbot.generator.CustomReportStore;
 import org.webnerdbot.generator.GeneratorService;
 import org.webnerdbot.generator.util.FileHelper;
 import org.webnerdbot.generator.util.TemplateCreation;
+import org.webnerdbot.metrics.GeneratorMetrics;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
@@ -28,8 +29,8 @@ public class CommonConfig {
 
     @Bean
     public GeneratorService generatorService( TemplateCreation templateCreation, FileHelper fileHelper,
-            CustomReportStore customReportStore ) {
-        return new GeneratorService( templateCreation, fileHelper, customReportStore );
+            CustomReportStore customReportStore, GeneratorMetrics generatorMetrics ) {
+        return new GeneratorService( templateCreation, fileHelper, customReportStore, generatorMetrics );
     }
 
     @Bean

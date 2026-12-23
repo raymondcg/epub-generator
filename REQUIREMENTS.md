@@ -1,6 +1,6 @@
 # REQUIREMENTS — epub-generator
 
-**Version:** 1.17.0  
+**Version:** 1.18.0   
 **Last verified against codebase:** 2026-12-23
 
 ## BLUF
@@ -46,10 +46,11 @@ Jar ships `log4j2.xml` with `monitorInterval="300"`. Compose may override via `L
 
 ## Health
 
-Actuator exposes `/actuator/health` (probes enabled) and `/actuator/prometheus` (Micrometer JVM/GC/memory meters). Compose healthchecks probe health with `curl` in the image; Prometheus scrapes the prometheus endpoint.
+Actuator exposes `/actuator/health` (probes enabled) and `/actuator/prometheus` (Micrometer JVM/GC/memory meters plus generator phase timers). Compose healthchecks probe health with `curl` in the image; Prometheus scrapes the prometheus endpoint. `http.server.requests` publishes percentile histograms. `epub.generator.duration` tags `phase=snapshot|render|epubcheck|total`. The existing `Complete in {} ms` INFO log stays.
 
 ## Appendix B — history
 
+- **1.18.0 (2026-12-23):** Emit generator snapshot/render/EpubCheck/total timers to Prometheus; enable HTTP percentile histograms. Existing `Complete in {} ms` log stays.
 - **1.17.0 (2026-12-23):** Blank chapter titles fall back to `Chapter {sequence}`; table islands are XHTML-normalized; illegal XML characters are stripped; EpubCheck reports are keyed by the raw snapshot id; report-store default raised to 400 entries / 1 hour.
 - **1.16.0 (2026-12-22):** Stack schema pin `1.7.0` (aligned with Liquibase through `013-chapter-toc-pattern`); keep chapter volume `0` instead of rewriting it to `1`.
 - **1.15.1 (2026-12-19):** FreeMarker computer number format for chapter volume/sequence in OPF/TOC/XHTML ids and hrefs (fixes EpubCheck RSC-005 when sequence ≥ 1000).

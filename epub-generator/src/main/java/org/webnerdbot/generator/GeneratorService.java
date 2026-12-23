@@ -20,8 +20,10 @@ import java.util.regex.Pattern;
 import org.apache.commons.io.IOUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.webnerdbot.generator.util.FileHelper;
 import org.webnerdbot.generator.util.TemplateCreation;
+import org.webnerdbot.metrics.GeneratorMetrics;
 import org.webnerdbot.model.Book;
 import org.webnerdbot.model.Chapter;
 
@@ -36,12 +38,20 @@ public class GeneratorService {
     private final TemplateCreation templateCreation;
     private final FileHelper fileHelper;
     private final CustomReportStore customReportStore;
+    private final GeneratorMetrics generatorMetrics;
 
     public GeneratorService( TemplateCreation templateCreation, FileHelper fileHelper,
             CustomReportStore customReportStore ) {
+        this( templateCreation, fileHelper, customReportStore, GeneratorMetrics.noop() );
+    }
+
+    @Autowired
+    public GeneratorService( TemplateCreation templateCreation, FileHelper fileHelper,
+            CustomReportStore customReportStore, GeneratorMetrics generatorMetrics ) {
         this.templateCreation = templateCreation;
         this.fileHelper = fileHelper;
         this.customReportStore = customReportStore;
+        this.generatorMetrics = generatorMetrics == null ? GeneratorMetrics.noop() : generatorMetrics;
     }
 
     /**
@@ -103,6 +113,7 @@ public class GeneratorService {
         String epubFileName = normalizedName + ".epub";
         String coverFileName = coverFormat.fileName( pathToken );
 
+        long renderStartedNs = generatorMetrics.start();
         Map<String, String> zipContentsNotCompressed = new HashMap<>();
         zipContentsNotCompressed.put( "mimetype", "application/epub+zip" );
 
@@ -126,6 +137,8 @@ public class GeneratorService {
             epubBytes = fileHelper.zip( zipContentsNotCompressed, zipContentsCompress, coverFileName, coverBytes );
         } catch ( IOException e ) {
             throw new UncheckedIOException( "Failed to create EPUB " + epubFileName, e );
+        } finally {
+            generatorMetrics.record( "render", renderStartedNs );
         }
         zipContentsCompress.clear();
         zipContentsNotCompressed.clear();
@@ -135,7 +148,12 @@ public class GeneratorService {
         chapters.clear();
 
         LOGGER.info( "{} ePub -- created", bookTitle );
-        customReport = validateEpub( bookTitle, epubFileName, epubBytes, customReport, start );
+        long checkStartedNs = generatorMetrics.start();
+        try {
+            customReport = validateEpub( bookTitle, epubFileName, epubBytes, customReport, start );
+        } finally {
+            generatorMetrics.record( "epubcheck", checkStartedNs );
+        }
         EpubCheckReportDto reportDto = new EpubCheckReportDto( snapshotKey, customReport );
         return new GenerationResult( epubBytes, epubFileName, reportDto );
     }
