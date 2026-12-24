@@ -1,8 +1,8 @@
 package org.webnerdbot.generator;
 
 /**
- * EPUB chapter packaging. Default {@link #SINGLE} writes one {@code content.xhtml}; {@link #PER_CHAPTER} writes one
- * XHTML file per chapter.
+ * EPUB chapter packaging. Default {@link #PER_CHAPTER} writes one XHTML file per chapter; {@link #SINGLE} writes one
+ * {@code content.xhtml}.
  */
 public enum ContentLayout {
 
@@ -24,7 +24,7 @@ public enum ContentLayout {
 
     public static ContentLayout parse( String raw ) {
         if ( raw == null || raw.isBlank() ) {
-            return SINGLE;
+            return PER_CHAPTER;
         }
         String normalized = raw.trim().toLowerCase();
         if ( SINGLE.token.equals( normalized ) ) {

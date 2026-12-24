@@ -40,13 +40,13 @@ public class GeneratorService {
 
     public GeneratorService( TemplateCreation templateCreation, FileHelper fileHelper,
             CustomReportStore customReportStore ) {
-        this( templateCreation, fileHelper, customReportStore, GeneratorMetrics.noop(), ContentLayout.SINGLE );
+        this( templateCreation, fileHelper, customReportStore, GeneratorMetrics.noop(), ContentLayout.PER_CHAPTER );
     }
 
     @Autowired
     public GeneratorService( TemplateCreation templateCreation, FileHelper fileHelper,
             CustomReportStore customReportStore, GeneratorMetrics generatorMetrics ) {
-        this( templateCreation, fileHelper, customReportStore, generatorMetrics, ContentLayout.SINGLE );
+        this( templateCreation, fileHelper, customReportStore, generatorMetrics, ContentLayout.PER_CHAPTER );
     }
 
     public GeneratorService( TemplateCreation templateCreation, FileHelper fileHelper,
@@ -55,7 +55,7 @@ public class GeneratorService {
         this.fileHelper = fileHelper;
         this.customReportStore = customReportStore;
         this.generatorMetrics = generatorMetrics == null ? GeneratorMetrics.noop() : generatorMetrics;
-        this.contentLayout = contentLayout == null ? ContentLayout.SINGLE : contentLayout;
+        this.contentLayout = contentLayout == null ? ContentLayout.PER_CHAPTER : contentLayout;
     }
 
     /**
@@ -215,7 +215,7 @@ public class GeneratorService {
             renderedChapters.add( item );
         }
         Map<String, Object> input = new HashMap<>();
-        input.put( "bookTitle", blankToEmpty( bookTitle ) );
+        input.put( "bookTitle", metadata( bookTitle ) );
         input.put( "renderedChapters", renderedChapters );
         return templateCreation.createString( input, "content.ftl" );
     }
@@ -291,15 +291,15 @@ public class GeneratorService {
 
         Map<String, Object> input = new HashMap<>();
         input.put( "bookId", bookIdString );
-        input.put( "title", blankToEmpty( title ) );
-        input.put( "author", blankToEmpty( author ) );
-        input.put( "publisher", blankToEmpty( publisher ) );
-        input.put( "subject", blankToEmpty( subject ) );
+        input.put( "title", metadata( title ) );
+        input.put( "author", metadata( author ) );
+        input.put( "publisher", metadata( publisher ) );
+        input.put( "subject", metadata( subject ) );
         input.put( "crawldate", dateString );
         input.put( "modifieddate", modifiedDate );
-        input.put( "description", blankToEmpty( description ) );
-        input.put( "coverFileName", coverFileName );
-        input.put( "coverMediaType", coverMediaType );
+        input.put( "description", metadata( description ) );
+        input.put( "coverFileName", metadata( coverFileName ) );
+        input.put( "coverMediaType", metadata( coverMediaType ) );
         input.put( "chapters", chapters );
         input.put( "perChapter", contentLayout.perChapter() );
         return templateCreation.createString( input, "bookopf.ftl" );
@@ -307,18 +307,18 @@ public class GeneratorService {
 
     private String createCoverHtml( String title, String author, String coverFileName ) {
         Map<String, Object> input = new HashMap<>();
-        input.put( "title", blankToEmpty( title ) );
-        input.put( "author", blankToEmpty( author ) );
-        input.put( "coverFileName", coverFileName );
+        input.put( "title", metadata( title ) );
+        input.put( "author", metadata( author ) );
+        input.put( "coverFileName", metadata( coverFileName ) );
         return templateCreation.createString( input, "cover.ftl" );
     }
 
     private String createPreface( String author, String translator, String editor, List<Chapter> chapters,
             String currentChapter ) {
         Map<String, Object> input = new HashMap<>();
-        input.put( "author", blankToEmpty( author ) );
-        input.put( "translator", blankToEmpty( translator ) );
-        input.put( "editor", blankToEmpty( editor ) );
+        input.put( "author", metadata( author ) );
+        input.put( "translator", metadata( translator ) );
+        input.put( "editor", metadata( editor ) );
         int withBody = 0;
         int flaggedUpdate = 0;
         int unavailableNoBody = 0;
@@ -359,11 +359,11 @@ public class GeneratorService {
                     || title.equalsIgnoreCase( needle + " (stubbed)" )
                     || needle.equalsIgnoreCase( title + " (stubbed)" ) ) {
                 input.put( "lastReadHref", chapterHref( chapter ) );
-                input.put( "lastReadLabel", title.isBlank() ? needle : title );
+                input.put( "lastReadLabel", metadata( title.isBlank() ? needle : title ) );
                 return;
             }
         }
-        input.put( "lastReadLabel", needle + " (not in this EPUB)" );
+        input.put( "lastReadLabel", metadata( needle + " (not in this EPUB)" ) );
     }
 
     static String stripStubbedSuffix( String title ) {
@@ -377,13 +377,17 @@ public class GeneratorService {
 
     private String createCopyright( String title, String author ) {
         Map<String, Object> input = new HashMap<>();
-        input.put( "title", blankToEmpty( title ) );
-        input.put( "author", blankToEmpty( author ) );
+        input.put( "title", metadata( title ) );
+        input.put( "author", metadata( author ) );
         return templateCreation.createString( input, "copyright.ftl" );
     }
 
     private static String blankToEmpty( String value ) {
         return value == null ? "" : value;
+    }
+
+    private static String metadata( String value ) {
+        return XmlChars.stripIllegal( blankToEmpty( value ) );
     }
 
     private String createContainerXml() {
@@ -417,8 +421,12 @@ public class GeneratorService {
         int seq = 0;
         int index = 0;
         for ( Chapter chapter : chapters ) {
-            int volume = chapter.getVolumeSequence() == null || chapter.getVolumeSequence() < 0 ? 1
-                    : chapter.getVolumeSequence();
+            Integer rawVolume = chapter.getVolumeSequence();
+            int volume = rawVolume == null || rawVolume < 0 ? 1 : rawVolume;
+            if ( rawVolume == null || rawVolume < 0 ) {
+                LOGGER.warn( "createdAt={} Rewriting missing or negative volumeSequence {} to 1",
+                        DateTimeFormatter.ISO_INSTANT.format( Instant.now() ), rawVolume );
+            }
             chapter.setVolumeSequence( volume );
             if ( chapter.getChapterSequence() == null ) {
                 if ( currentVolume == null || volume != currentVolume ) {

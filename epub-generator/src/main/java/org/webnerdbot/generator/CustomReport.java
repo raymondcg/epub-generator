@@ -75,7 +75,7 @@ public class CustomReport extends MasterReport {
                 || severity.equals( Severity.WARNING ) ) {
             collectedMessages.add( text );
         }
-        if ( severity.equals( Severity.USAGE ) ) {
+        if ( severity.equals( Severity.USAGE ) || severity.equals( Severity.INFO ) ) {
             pushQuiet();
             LOGGER.info( text );
             popQuiet();
