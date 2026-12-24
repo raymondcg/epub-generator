@@ -27,7 +27,7 @@ Defaults live in `epub-generator/src/main/resources/application.yml`:
 ```yaml
 app:
   stack:
-    schema-version: ${EPUB_STACK_SCHEMA_VERSION:}   # must be 1.8.0
+    schema-version: ${EPUB_STACK_SCHEMA_VERSION:}   # must be 1.10.0
   postgres:
     host: ${DB_HOST:}
     port: ${DB_PORT:5432}
@@ -48,7 +48,7 @@ epub:
     content-layout: ${EPUB_GENERATOR_CONTENT_LAYOUT:single}   # single | per-chapter
 ```
 
-Override via Spring external config or env (e.g. `DB_HOST`, `DB_USERNAME`, `DB_PASSWORD`, `EPUB_STACK_SCHEMA_VERSION`, `SPRING_SERVLET_MULTIPART_MAX_FILE_SIZE`, `EPUB_REPORT_STORE_MAX_ENTRIES`, `EPUB_GENERATOR_CONTENT_LAYOUT`). Default layout is `single` (one `content.xhtml`). Set `EPUB_GENERATOR_CONTENT_LAYOUT=per-chapter` to restore one XHTML file per chapter. Blank database settings or a schema version other than `1.8.0` refuse startup. There is no Redis.
+Override via Spring external config or env (e.g. `DB_HOST`, `DB_USERNAME`, `DB_PASSWORD`, `EPUB_STACK_SCHEMA_VERSION`, `SPRING_SERVLET_MULTIPART_MAX_FILE_SIZE`, `EPUB_REPORT_STORE_MAX_ENTRIES`, `EPUB_GENERATOR_CONTENT_LAYOUT`). Default layout is `single` (one `content.xhtml`). Set `EPUB_GENERATOR_CONTENT_LAYOUT=per-chapter` to restore one XHTML file per chapter. Blank database settings or a schema version other than `1.10.0` refuse startup. There is no Redis.
 
 ## Run (Podman)
 

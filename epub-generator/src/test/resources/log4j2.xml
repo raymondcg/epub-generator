@@ -5,7 +5,7 @@
         <Console
             name="Console"
             target="SYSTEM_OUT">
-            <PatternLayout pattern="%date | %-5level | %threadName | %-55c{.1} | %message%n%throwable" />
+            <PatternLayout pattern="%d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX} | %-5level | %threadName | %-55c{.1} | %message%n%throwable" />
         </Console>
     </Appenders>
 

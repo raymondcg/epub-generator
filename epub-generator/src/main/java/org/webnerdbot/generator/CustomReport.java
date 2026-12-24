@@ -1,5 +1,7 @@
 package org.webnerdbot.generator;
 
+import java.time.Instant;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -77,8 +79,10 @@ public class CustomReport extends MasterReport {
             pushQuiet();
             LOGGER.info( text );
             popQuiet();
+        } else if ( severity.equals( Severity.WARNING ) ) {
+            LOGGER.warn( "createdAt={} {}", DateTimeFormatter.ISO_INSTANT.format( Instant.now() ), text );
         } else {
-            LOGGER.error( text );
+            LOGGER.error( "createdAt={} {}", DateTimeFormatter.ISO_INSTANT.format( Instant.now() ), text );
         }
     }
 

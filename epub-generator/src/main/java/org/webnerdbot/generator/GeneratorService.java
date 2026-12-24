@@ -173,7 +173,7 @@ public class GeneratorService {
         if ( epubcheck.doValidate() == 0 ) {
             LOGGER.info( "{} ePub -- valid", bookTitle );
         } else {
-            LOGGER.error( "{} ePub -- NOT valid", bookTitle );
+            LOGGER.warn( "{} ePub -- NOT valid", bookTitle );
         }
         LOGGER.info( "{} ePub -- Fatal Errors {}, Errors {}, Warnings {} ", bookTitle,
                 customReport.getFatalErrorCount(), customReport.getErrorCount(), customReport.getWarningCount() );
