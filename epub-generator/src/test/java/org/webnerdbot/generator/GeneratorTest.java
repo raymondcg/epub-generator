@@ -54,10 +54,11 @@ public class GeneratorTest {
         assertReportClean( result.report() );
 
         String toc = readEpubEntry( result.epubBytes(), "OEBPS/toc.xhtml" );
-        assertTrue( toc.contains( "content.xhtml#chapter_1_1" ) );
-        assertTrue( epubContainsEntry( result.epubBytes(), "OEBPS/content.xhtml" ) );
-        assertFalse( epubContainsEntry( result.epubBytes(), "OEBPS/chapter_1_1.xhtml" ) );
-        String content = readEpubEntry( result.epubBytes(), "OEBPS/content.xhtml" );
+        assertTrue( toc.contains( "chapter_1_1.xhtml" ) );
+        assertFalse( toc.contains( "content.xhtml#chapter_1_1" ) );
+        assertTrue( epubContainsEntry( result.epubBytes(), "OEBPS/chapter_1_1.xhtml" ) );
+        assertFalse( epubContainsEntry( result.epubBytes(), "OEBPS/content.xhtml" ) );
+        String content = readEpubEntry( result.epubBytes(), "OEBPS/chapter_1_1.xhtml" );
         assertTrue( content.contains( "id=\"chapter_1_1\"" ) );
 
         assertTrue( epubContainsEntry( result.epubBytes(), "OEBPS/images/" + book.getBookIdString() + ".jpg" ) );
@@ -75,14 +76,14 @@ public class GeneratorTest {
         assertReportClean( result.report() );
 
         String opf = readEpubEntry( result.epubBytes(), "OEBPS/content.opf" );
-        assertTrue( opf.contains( "id=\"content\"" ) );
-        assertTrue( opf.contains( "idref=\"content\"" ) );
-        assertTrue( opf.contains( "href=\"content.xhtml\"" ) );
+        assertTrue( opf.contains( "id=\"chapter_2_1001\"" ) );
+        assertTrue( opf.contains( "idref=\"chapter_2_1001\"" ) );
+        assertTrue( opf.contains( "href=\"chapter_2_1001.xhtml\"" ) );
         assertFalse( opf.contains( "chapter_2_1,001" ) );
         String toc = readEpubEntry( result.epubBytes(), "OEBPS/toc.xhtml" );
-        assertTrue( toc.contains( "content.xhtml#chapter_2_1001" ) );
+        assertTrue( toc.contains( "chapter_2_1001.xhtml" ) );
         assertFalse( toc.contains( "chapter_2_1,001" ) );
-        String content = readEpubEntry( result.epubBytes(), "OEBPS/content.xhtml" );
+        String content = readEpubEntry( result.epubBytes(), "OEBPS/chapter_2_1001.xhtml" );
         assertTrue( content.contains( "id=\"chapter_2_1001\"" ) );
         assertFalse( content.contains( "chapter_2_1,001" ) );
     }
@@ -100,8 +101,7 @@ public class GeneratorTest {
         book.getChapters().add( empty );
 
         GenerationResult result = generatorService.generateEpub( book, loadSampleCover() );
-        String content = readEpubEntry( result.epubBytes(), "OEBPS/content.xhtml" );
-        assertFalse( content.contains( "id=\"chapter_1_99\"" ) );
+        assertFalse( epubContainsEntry( result.epubBytes(), "OEBPS/chapter_1_99.xhtml" ) );
         String toc = readEpubEntry( result.epubBytes(), "OEBPS/toc.xhtml" );
         assertFalse( toc.contains( "Empty" ) );
     }
@@ -113,7 +113,7 @@ public class GeneratorTest {
         book.getChapters().get( 0 ).setBody( "Tom & Jerry\n<table><tr><td>Stat</td><td>10</td></tr></table>\nOutro" );
 
         GenerationResult result = generatorService.generateEpub( book, loadSampleCover() );
-        String chapter = readEpubEntry( result.epubBytes(), "OEBPS/content.xhtml" );
+        String chapter = readEpubEntry( result.epubBytes(), "OEBPS/chapter_1_1.xhtml" );
         assertTrue( chapter.contains( "<table>" ) );
         assertTrue( chapter.contains( "<td>Stat</td>" ) );
         assertFalse( chapter.contains( "&lt;table" ) );
@@ -133,7 +133,7 @@ public class GeneratorTest {
 
         GenerationResult result = generatorService.generateEpub( book, loadSampleCover() );
         String preface = readEpubEntry( result.epubBytes(), "OEBPS/preface_001.xhtml" );
-        assertTrue( preface.contains( "content.xhtml#chapter_1_1" ) );
+        assertTrue( preface.contains( "chapter_1_1.xhtml" ) );
         assertFalse( preface.contains( "(not in this EPUB)" ) );
         assertFalse( preface.contains( "Chapters without a body" ) );
     }
@@ -156,7 +156,7 @@ public class GeneratorTest {
         String preface = readEpubEntry( result.epubBytes(), "OEBPS/preface_001.xhtml" );
         assertTrue( preface.contains( "Reading progress" ) );
         assertTrue( preface.contains( "Last chapter read:" ) );
-        assertTrue( preface.contains( "content.xhtml#chapter_1_1" ) );
+        assertTrue( preface.contains( "chapter_1_1.xhtml" ) );
         assertTrue( preface.contains( "Source unavailable (no body): 1" ) );
     }
 
@@ -188,10 +188,43 @@ public class GeneratorTest {
 
         GenerationResult result = generatorService.generateEpub( book, loadSampleCover() );
         assertTrue( result.epubBytes().length > 100 );
-        String chapter = readEpubEntry( result.epubBytes(), "OEBPS/content.xhtml" );
+        assertReportClean( result.report() );
+        String chapter = readEpubEntry( result.epubBytes(), "OEBPS/chapter_1_1.xhtml" );
         assertTrue( chapter.contains( "Chapter 1" ) );
         String toc = readEpubEntry( result.epubBytes(), "OEBPS/toc.xhtml" );
         assertTrue( toc.contains( "Chapter 1" ) );
+    }
+
+    @DisplayName("illegal XML in metadata is stripped before EpubCheck")
+    @Test
+    public void stripsIllegalMetadataXmlChars() throws Exception {
+        Book book = loadSampleBook();
+        book.setTitle( "Title\u0001WithControl" );
+        book.setAuthor( "Author\u0002Name" );
+
+        GenerationResult result = generatorService.generateEpub( book, loadSampleCover() );
+        assertReportClean( result.report() );
+        String opf = readEpubEntry( result.epubBytes(), "OEBPS/content.opf" );
+        assertFalse( opf.contains( "\u0001" ) );
+        assertFalse( opf.contains( "\u0002" ) );
+        assertTrue( opf.contains( "TitleWithControl" ) );
+    }
+
+    @DisplayName("volume 0 is kept in per-chapter filenames")
+    @Test
+    public void volumeZeroKeepsChapterZeroFile() throws Exception {
+        Book book = loadSampleBook();
+        book.getChapters().get( 0 ).setVolumeSequence( 0 );
+        book.getChapters().get( 0 ).setChapterSequence( 1 );
+
+        GenerationResult result = generatorService.generateEpub( book, loadSampleCover() );
+        assertReportClean( result.report() );
+        assertTrue( epubContainsEntry( result.epubBytes(), "OEBPS/chapter_0_1.xhtml" ) );
+        assertFalse( epubContainsEntry( result.epubBytes(), "OEBPS/chapter_1_1.xhtml" ) );
+        String chapter = readEpubEntry( result.epubBytes(), "OEBPS/chapter_0_1.xhtml" );
+        assertTrue( chapter.contains( "id=\"chapter_0_1\"" ) );
+        String opf = readEpubEntry( result.epubBytes(), "OEBPS/content.opf" );
+        assertTrue( opf.contains( "href=\"chapter_0_1.xhtml\"" ) );
     }
 
     @DisplayName("apostrophe snapshot id stores the report under the raw key")
@@ -217,7 +250,7 @@ public class GeneratorTest {
 
         GenerationResult result = generatorService.generateEpub( book, loadSampleCover() );
         assertReportClean( result.report() );
-        String chapter = readEpubEntry( result.epubBytes(), "OEBPS/content.xhtml" );
+        String chapter = readEpubEntry( result.epubBytes(), "OEBPS/chapter_1_7.xhtml" );
         assertTrue( chapter.contains( "id=\"chapter_1_7\"" ) );
         assertTrue( chapter.contains( ">Chapter 7</h1>" ) );
         String toc = readEpubEntry( result.epubBytes(), "OEBPS/toc.xhtml" );
@@ -233,7 +266,7 @@ public class GeneratorTest {
 
         GenerationResult result = generatorService.generateEpub( book, loadSampleCover() );
         assertReportClean( result.report() );
-        String chapter = readEpubEntry( result.epubBytes(), "OEBPS/content.xhtml" );
+        String chapter = readEpubEntry( result.epubBytes(), "OEBPS/chapter_1_1.xhtml" );
         assertTrue( chapter.contains( "<table" ) );
         assertFalse( chapter.contains( "&nbsp;" ) );
         assertTrue( chapter.contains( "<br />" ) || chapter.contains( "<br/>" ) );
@@ -250,7 +283,7 @@ public class GeneratorTest {
 
         GenerationResult result = generatorService.generateEpub( book, loadSampleCover() );
         assertReportClean( result.report() );
-        String chapter = readEpubEntry( result.epubBytes(), "OEBPS/content.xhtml" );
+        String chapter = readEpubEntry( result.epubBytes(), "OEBPS/chapter_1_1.xhtml" );
         assertTrue( chapter.contains( "<table" ) );
         assertTrue( chapter.contains( "<li>" ) );
         assertFalse( chapter.contains( "<ul><ul>" ) );
@@ -267,7 +300,7 @@ public class GeneratorTest {
 
         GenerationResult result = generatorService.generateEpub( book, loadSampleCover() );
         assertReportClean( result.report() );
-        String chapter = readEpubEntry( result.epubBytes(), "OEBPS/content.xhtml" );
+        String chapter = readEpubEntry( result.epubBytes(), "OEBPS/chapter_1_1.xhtml" );
         assertTrue( chapter.contains( "Inner quote" ) );
         assertTrue( chapter.contains( "Outer cell" ) );
         assertTrue( chapter.contains( "<table" ) );
@@ -284,11 +317,23 @@ public class GeneratorTest {
 
         GenerationResult result = generatorService.generateEpub( book, loadSampleCover() );
         assertReportClean( result.report() );
-        String chapter = readEpubEntry( result.epubBytes(), "OEBPS/content.xhtml" );
+        String chapter = readEpubEntry( result.epubBytes(), "OEBPS/chapter_1_1.xhtml" );
         assertFalse( chapter.contains( "\u000B" ) );
         assertFalse( chapter.contains( "\u000C" ) );
         assertTrue( chapter.contains( "left" ) );
         assertTrue( chapter.contains( "end" ) );
+    }
+
+    @DisplayName("missing or negative volume is rewritten to 1")
+    @Test
+    public void rewritesMissingVolumeToOne() {
+        Chapter missing = new Chapter();
+        missing.setVolumeSequence( null );
+        Chapter negative = new Chapter();
+        negative.setVolumeSequence( -3 );
+        GeneratorService.assignMissingSequences( java.util.List.of( missing, negative ) );
+        assertEquals( 1, missing.getVolumeSequence() );
+        assertEquals( 1, negative.getVolumeSequence() );
     }
 
     @DisplayName("report store keeps latest report per book id")

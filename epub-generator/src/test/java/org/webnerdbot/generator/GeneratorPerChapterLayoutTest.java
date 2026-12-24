@@ -1,5 +1,6 @@
 package org.webnerdbot.generator;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -38,6 +39,7 @@ public class GeneratorPerChapterLayoutTest {
         book.setCurrentChapter( book.getChapters().get( 0 ).getTitle() );
 
         GenerationResult result = generatorService.generateEpub( book, loadSampleCover() );
+        assertReportClean( result.report() );
 
         assertTrue( epubContainsEntry( result.epubBytes(), "OEBPS/chapter_1_1.xhtml" ) );
         assertFalse( epubContainsEntry( result.epubBytes(), "OEBPS/content.xhtml" ) );
@@ -62,6 +64,11 @@ public class GeneratorPerChapterLayoutTest {
         try (InputStream in = getClass().getResourceAsStream( "/generator/ancientgodlymonarch.jpg" )) {
             return IOUtils.toByteArray( in );
         }
+    }
+
+    private void assertReportClean( EpubCheckReportDto report ) {
+        assertEquals( 0, report.getFatalErrorCount(), "fatal" );
+        assertEquals( 0, report.getErrorCount(), "errors" );
     }
 
     private boolean epubContainsEntry( byte[] epubBytes, String entryName ) throws IOException {

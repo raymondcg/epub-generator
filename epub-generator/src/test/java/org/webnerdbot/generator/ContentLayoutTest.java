@@ -9,8 +9,8 @@ class ContentLayoutTest {
 
     @Test
     void defaultsAndParsesKnownTokens() {
-        assertEquals( ContentLayout.SINGLE, ContentLayout.parse( null ) );
-        assertEquals( ContentLayout.SINGLE, ContentLayout.parse( " " ) );
+        assertEquals( ContentLayout.PER_CHAPTER, ContentLayout.parse( null ) );
+        assertEquals( ContentLayout.PER_CHAPTER, ContentLayout.parse( " " ) );
         assertEquals( ContentLayout.SINGLE, ContentLayout.parse( "single" ) );
         assertEquals( ContentLayout.PER_CHAPTER, ContentLayout.parse( "per-chapter" ) );
         assertEquals( ContentLayout.PER_CHAPTER, ContentLayout.parse( "PER_CHAPTER" ) );

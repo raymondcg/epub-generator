@@ -3,16 +3,22 @@
     <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
         <dc:title id="title">${(title!bookId)?html}</dc:title>
         <meta refines="#title" property="title-type">main</meta>
-        <dc:creator id="creator">${(author!"")?html}</dc:creator>
-        <meta refines="#creator" property="file-as">${(author!"")?html}</meta>
+        <#if (author!"")?has_content>
+        <dc:creator id="creator">${author?html}</dc:creator>
+        <meta refines="#creator" property="file-as">${author?html}</meta>
         <meta refines="#creator" property="role" scheme="marc:relators">aut</meta>
+        </#if>
         <dc:identifier id="pub-id">gitlab.com.webnerdbot.${bookId?html}</dc:identifier>
         <dc:language>en-US</dc:language>
         <meta property="dcterms:modified">${modifieddate?html}</meta>
         <dc:publisher>MySelf</dc:publisher>
-		<dc:subject>${(subject!"")?html}</dc:subject>
+        <#if (subject!"")?has_content>
+		<dc:subject>${subject?html}</dc:subject>
+        </#if>
 		<dc:date>${crawldate?html}</dc:date>
-		<dc:description>${(description!"")?html}</dc:description>
+        <#if (description!"")?has_content>
+		<dc:description>${description?html}</dc:description>
+        </#if>
     </metadata>
 
     <manifest>

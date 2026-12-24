@@ -117,7 +117,7 @@ if [[ "${HTTP_CODE}" != "200" ]]; then
   exit 1
 fi
 
-python -c 'import sys; data=open(sys.argv[1],"rb").read(); sys.exit(0 if data[:2]==b"PK" and len(data)>100 else 1)' "${EPUB_OUT}"
+python -c 'import sys,zipfile; data=open(sys.argv[1],"rb").read(); z=zipfile.ZipFile(sys.argv[1]); names=z.namelist(); assert data[:2]==b"PK" and len(data)>100; assert any(n.startswith("OEBPS/chapter_") and n.endswith(".xhtml") for n in names), names; assert "OEBPS/content.xhtml" not in names, names' "${EPUB_OUT}"
 
 HTTP_CODE="$(curl -sS -o "${REPORT_OUT}" -w "%{http_code}" \
   "${BASE_URL}/api/v1/epub/reports?bookId=${BOOK_ID}")"

@@ -1,6 +1,6 @@
 # EPUB Generator
 
-Spring Boot HTTP service that builds a single EPUB in memory from a Postgres generate snapshot id and a cover image multipart, validates it with EpubCheck, and keeps the latest validation report per book id. Chapter bodies default to one `OEBPS/content.xhtml` document (`EPUB_GENERATOR_CONTENT_LAYOUT=single`); set `per-chapter` to emit one XHTML file per chapter. Canonical book persistence belongs to the orchestrator; this service **reads** `generate_snapshots` by `snapshot_key` and does not fall back to a canonical book.
+Spring Boot HTTP service that builds a single EPUB in memory from a Postgres generate snapshot id and a cover image multipart, validates it with EpubCheck, and keeps the latest validation report per book id. Chapter bodies default to one XHTML file per chapter (`EPUB_GENERATOR_CONTENT_LAYOUT=per-chapter`); set `single` to emit one `OEBPS/content.xhtml` document. Canonical book persistence belongs to the orchestrator; this service **reads** `generate_snapshots` by `snapshot_key` and does not fall back to a canonical book.
 
 ## Build
 
@@ -45,10 +45,10 @@ epub:
   report-store:
     max-entries: 400           # in-memory EpubCheck reports; oldest evicted when exceeded
   generator:
-    content-layout: ${EPUB_GENERATOR_CONTENT_LAYOUT:single}   # single | per-chapter
+    content-layout: ${EPUB_GENERATOR_CONTENT_LAYOUT:per-chapter}   # per-chapter | single
 ```
 
-Override via Spring external config or env (e.g. `DB_HOST`, `DB_USERNAME`, `DB_PASSWORD`, `EPUB_STACK_SCHEMA_VERSION`, `SPRING_SERVLET_MULTIPART_MAX_FILE_SIZE`, `EPUB_REPORT_STORE_MAX_ENTRIES`, `EPUB_GENERATOR_CONTENT_LAYOUT`). Default layout is `single` (one `content.xhtml`). Set `EPUB_GENERATOR_CONTENT_LAYOUT=per-chapter` to restore one XHTML file per chapter. Blank database settings or a schema version other than `1.10.0` refuse startup. There is no Redis.
+Override via Spring external config or env (e.g. `DB_HOST`, `DB_USERNAME`, `DB_PASSWORD`, `EPUB_STACK_SCHEMA_VERSION`, `SPRING_SERVLET_MULTIPART_MAX_FILE_SIZE`, `EPUB_REPORT_STORE_MAX_ENTRIES`, `EPUB_GENERATOR_CONTENT_LAYOUT`). Default layout is `per-chapter` (one XHTML file per chapter). Set `EPUB_GENERATOR_CONTENT_LAYOUT=single` to emit one `content.xhtml`. Blank database settings or a schema version other than `1.10.0` refuse startup. There is no Redis.
 
 ## Run (Podman)
 
